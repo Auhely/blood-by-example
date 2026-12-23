@@ -20,8 +20,79 @@ struct Catalog {
     examples: Vec<Entry>,
 }
 
-@derive(std.Show)
-struct Invalid { message: str }
+@derive(std.Show, std.Json)
+struct Invalid {
+    code: str = "invalid_catalog",
+    message: str,
+    failed_tests: Vec<str> = [],
+}
+
+// Decode only the counters we need from Blood's native test report.
+@derive(Copy, std.Json)
+struct TestReport {
+    executed: u64,
+    passed: u64,
+    failed: u64,
+    skipped: u64,
+    refused: u64,
+    ok: bool,
+}
+
+// Blood may also exit before any individual test starts. Keep the counters
+// even if per-test diagnostics are unavailable.
+@derive(std.Json)
+struct Observation { stop: str }
+
+@derive(std.Json)
+struct Choice { name: str, observation: Observation }
+
+@derive(std.Json)
+struct TestDetails { choices: Vec<Choice> }
+
+fn failed_tests(text: str) -> Vec<str> {
+    let names: Vec<str> = Vec.new()
+    let details = try { std.json.decode<TestDetails>(text)? } catch {
+        std.json.Bad { .. } => return names,
+    }
+    for choice in details.choices {
+        if choice.observation.stop == "Failed" { names.push(choice.name.clone()) }
+    }
+    names
+}
+
+@derive(std.Json)
+struct Lesson {
+    lesson: u64,
+    package: str,
+    function: str,
+    source: str,
+    cwd: str,
+    concepts: Vec<str>,
+    intent: str,
+    intent_es: str,
+    // A catalog hit has no verification evidence.
+    verified: Option<bool> = .None,
+    tests: Option<TestReport> = .None,
+    output: Option<str> = .None,
+}
+
+fn describe(index: u64, entry: Entry) -> Lesson {
+    Lesson {
+        lesson: index + 1, package: entry.package.clone(), function: entry.function.clone(),
+        source: entry.source.clone(), cwd: entry.cwd.clone(), concepts: entry.concepts.clone(),
+        intent: entry.intent.clone(), intent_es: entry.intent_es.clone(),
+    }
+}
+
+@derive(std.Json)
+struct Response {
+    schema_version: u64 = 1,
+    command: str,
+    ok: bool = false,
+    blood_version: Option<str> = .None,
+    results: Vec<Lesson>,
+    error: Option<Invalid> = .None,
+}
 
 fn require(ok: bool, message: str) fails { Invalid } {
     if !ok { fail Invalid { message: message.clone() } }
@@ -105,8 +176,8 @@ fn check_guide(path: str, guide: str, entry: Entry, output: str) fails { Invalid
 }
 
 // Pass a fixed executable and individual arguments, never a command from JSON.
-fn blood(cwd: str, args: Vec<str>) -> str needs { std.sys.Process, std.sys.Env }
-    fails { std.sys.IoError, Invalid } {
+fn invoke(cwd: str, args: Vec<str>) -> std.sys.Output needs { std.sys.Process, std.sys.Env }
+    fails { std.sys.IoError } {
     let cmd = std.sys.command("blood")
     cmd.cwd = cwd.clone()
     cmd.args = args.clone()
@@ -116,33 +187,63 @@ fn blood(cwd: str, args: Vec<str>) -> str needs { std.sys.Process, std.sys.Env }
     }
     env.push("BLOOD_NO_VERDICT_CACHE=1")
     cmd.env = .Some(move env)
-    let result = try { std.sys.Process.run(cmd)? } catch {
-        std.sys.Nonzero { output } => {
-            let command = std.text.join(args, " ")
-            fail Invalid { message: "$cwd: blood $command failed\n${output.stdout}${output.stderr}" }
-        },
-        _ => ?
+    std.sys.Process.run_status(cmd)?
+}
+
+fn blood(cwd: str, args: Vec<str>) -> str needs { std.sys.Process, std.sys.Env }
+    fails { std.sys.IoError, Invalid } {
+    let result = invoke(cwd, args)?
+    if !(result.status is .Code { code: 0 }) {
+        let command = std.text.join(args, " ")
+        fail Invalid { code: "command_failed",
+            message: "$cwd: blood $command failed\n${result.stdout}${result.stderr}" }
     }
     result.stdout
 }
 
-fn verify(entry: Entry) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+fn test_report(result: std.sys.Output, mut item: Lesson) fails { Invalid } {
+    let report = try { std.json.decode<TestReport>(result.stdout)? } catch {
+        std.json.Bad { .. } => fail Invalid { code: "test_report",
+            message: "Cannot read blood test --json for ${item.package}. ${result.stderr}" },
+    }
+    let passed = report.ok && report.failed == 0 && report.refused == 0
+        && report.executed > 0 && report.passed == report.executed
+    item.tests = .Some(report)
+    if !passed || !(result.status is .Code { code: 0 }) {
+        fail Invalid { code: "tests_failed", message: "Check blood test ${item.package} in ${item.cwd}",
+            failed_tests: failed_tests(result.stdout) }
+    }
+}
+
+fn verify(entry: Entry, json: bool, mut item: Lesson) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, Invalid } {
     let name = entry.package
     let dir = "${section(entry)}/$name"
     let cwd = entry.cwd
-    std.sys.Stdio.write_out("Checking $dir\n")?
+    item.verified = .Some(false)
+    if !json { std.sys.Stdio.write_out("Checking $dir\n")? }
     if std.sys.Fs.exists("$dir/package.lock")? {
         blood(cwd, ["pkg", "fetch", "--frozen"])?
     }
     let signatures = blood(cwd, ["map", "--sig", "$name.*"])?
-    require(has_function(signatures, name, entry.function), "$dir: unknown function ${entry.function}")?
-    blood(cwd, ["test", name.clone()])?
+    if !has_function(signatures, name, entry.function) {
+        fail Invalid { code: "unknown_function", message: "$dir: unknown function ${entry.function}" }
+    }
+    if json {
+        test_report(invoke(cwd, ["test", "--json", name.clone()])?, mut item)?
+    } else {
+        blood(cwd, ["test", name.clone()])?
+    }
     let output = blood(cwd, ["run", "$name.main"])?
+    if json { item.output = .Some(output.clone()) }
     for file in ["README.md", "README.es.md"] {
         let path = "$dir/$file"
-        check_guide(path, std.sys.Fs.read_text(path)?, entry, output)?
+        let guide = std.sys.Fs.read_text(path)?
+        try { check_guide(path, guide, entry, output)? } catch {
+            Invalid { message, .. } => fail Invalid { code: "guide_mismatch", message },
+        }
     }
+    item.verified = .Some(true)
 }
 
 // Catalog order follows both lesson indexes. Package names stay stable across edits.
@@ -157,7 +258,7 @@ fn lesson_index(entries: Vec<Entry>, key: str) -> u64 fails { Invalid } {
             return i
         }
     }
-    fail Invalid { message: "Unknown lesson / Lección desconocida: $key" }
+    fail Invalid { code: "unknown_lesson", message: "Unknown lesson / Lección desconocida: $key" }
 }
 
 // Keep ñ distinct from n. Accept Spanish vowels with or without accents.
@@ -175,17 +276,26 @@ fn matches(entry: Entry, words: Vec<str>) -> bool {
     true
 }
 
-fn find_lessons(entries: Vec<Entry>, query: str) -> str fails { Invalid } {
+fn search(entries: Vec<Entry>, query: str) -> Vec<Lesson> fails { Invalid } {
     let words = std.text.split_whitespace(fold(query))
-    require(!words.is_empty(), "Enter search terms / Escribe qué quieres buscar")?
-    let result = ""
+    if words.is_empty() {
+        fail Invalid { code: "usage", message: "Enter search terms / Escribe qué quieres buscar" }
+    }
+    let hits: Vec<Lesson> = Vec.new()
     for i in 0..entries.len() {
         let entry = entries[i]
-        if !matches(entry, words) { continue }
+        if matches(entry, words) { hits.push(describe(i, entry)) }
+    }
+    hits
+}
+
+fn format_hits(hits: Vec<Lesson>) -> str {
+    let result = ""
+    for entry in hits {
         let name = entry.package
-        let dir = "${section(entry)}/$name"
+        let dir = std.text.strip_suffix(entry.source, "/main.blood") ?? entry.source.clone()
         if !result.is_empty() { result.push("\n") }
-        result.push("${lesson_number(i)}  $name.${entry.function}  ·  ${entry.intent}  /  ${entry.intent_es}\n")
+        result.push("${lesson_number(entry.lesson - 1)}  $name.${entry.function}  ·  ${entry.intent}  /  ${entry.intent_es}\n")
         result.push("    ${entry.source}\n    EN  $dir/README.md    ES  $dir/README.es.md\n")
         result.push("    blood run agents/check.blood -- lesson $name\n")
     }
@@ -205,39 +315,77 @@ fn load_catalog() -> Catalog needs { std.sys.Fs }
     catalog
 }
 
-pub fn main() needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+fn execute(args: Vec<str>, json: bool, mut response: Response)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, Invalid } {
-    let args = std.os.args()
-    let mode = if args.is_empty() { "all" } else { args[0].clone() }
-    let usage = "Usage / Uso: blood run agents/check.blood -- [all|examples|advanced|find <words...>|lesson <name|number>]"
-    if args.len() == 1 && (mode == "help" || mode == "--help") {
+    let mode = response.command.clone()
+    let usage = "Usage / Uso: blood run agents/check.blood -- [all|examples|advanced|find <words...>|lesson <name|number>] [--json]"
+    if !json && args.len() == 1 && (mode == "help" || mode == "--help") {
         std.sys.Stdio.write_out("$usage\n")?
         return
     }
     let track = mode == "all" || mode == "examples" || mode == "advanced"
-    require((track && args.len() <= 1) || (mode == "find" && args.len() > 1)
-        || (mode == "lesson" && args.len() == 2), usage)?
+    let valid = (track && args.len() <= 1) || (mode == "find" && args.len() > 1)
+        || (mode == "lesson" && args.len() == 2)
+    if !valid || args.contains("--json") { fail Invalid { code: "usage", message: usage } }
     let catalog = load_catalog()?
+    let version = catalog.blood_version
+    response.blood_version = .Some(version.clone())
     if mode == "find" {
         let query = std.text.join(args.slice(1, args.len()), " ")
-        std.sys.Stdio.write_out(find_lessons(catalog.examples, query)?)?
+        response.results = search(catalog.examples, query)?
+        if !json { std.sys.Stdio.write_out(format_hits(response.results))? }
         return
     }
     let first = if mode == "lesson" { lesson_index(catalog.examples, args[1])? } else { 0u64 }
     let end = if mode == "lesson" { first + 1 } else { catalog.examples.len() }
-    let version = catalog.blood_version
     let installed = blood(".", ["--version"])?
     let fields = installed.trim().split(" ")
-    require(fields.len() >= 2 && fields[0] == "blood" && fields[1] == version,
-        "Expected Blood $version, got $installed")?
-    let count: u64 = 0
+    if fields.len() < 2 || fields[0] != "blood" || fields[1] != version {
+        fail Invalid { code: "version_mismatch", message: "Expected Blood $version, got $installed" }
+    }
     for i in first..end {
         let entry = catalog.examples[i]
         if track && mode != "all" && section(entry) != mode { continue }
-        verify(entry)?
-        count = count + 1
+        let index = response.results.len()
+        response.results.push(describe(i, entry))
+        verify(entry, json, mut response.results[index])?
     }
+    let count = response.results.len()
     require(count > 0, "No packages selected")?
-    let unit = if count == 1 { "package" } else { "packages" }
-    std.sys.Stdio.write_out("Verified $count $unit with Blood $version\n")?
+    if !json {
+        let unit = if count == 1 { "package" } else { "packages" }
+        std.sys.Stdio.write_out("Verified $count $unit with Blood $version\n")?
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed, Invalid } {
+    let args = std.os.args()
+    let json = args.contains("--json")
+    if json && args[args.len() - 1] == "--json" {
+        args.pop() ?? ""
+    }
+    let mode = if args.is_empty() { "all" } else { args[0].clone() }
+    let response = Response { command: mode, results: Vec.new() }
+    if !json {
+        execute(args, false, mut response)?
+        return 0
+    }
+    try {
+        execute(args, true, mut response)?
+        response.ok = true
+    } catch {
+        Invalid { code, message, failed_tests } => {
+            response.error = .Some(Invalid { code, message, failed_tests })
+        },
+        std.sys.IoError { path, .. } => {
+            response.error = .Some(Invalid { code: "io", message: "I/O error: $path" })
+        },
+        std.Malformed { at } => {
+            response.error = .Some(Invalid { code: "encoding", message: "Invalid UTF-8 at byte $at" })
+        },
+    }
+    std.sys.Stdio.write_out("${std.json.encode(response)}\n")?
+    if response.ok { 0 } else { 1 }
 }

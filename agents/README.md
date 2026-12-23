@@ -24,6 +24,27 @@ blood run agents/check.blood -- advanced
 
 The verifier checks the catalog against both directories before running the selected packages. It fetches locked dependencies, checks function names, runs tests without cached verdicts and compares each program’s output with both guides. A mismatch stops the run with a nonzero exit code. The optional window, live Redis connection and Wasm build are separate exercises.
 
+## JSON for agents
+
+Append `--json` to the command from the repository root. The first command searches the local catalog. The second tests the lesson and checks its output against both guides.
+
+```sh
+blood run agents/check.blood -- find race_ok --json
+blood run agents/check.blood -- lesson replicas --json
+```
+
+The CLI writes one JSON object to `stdout`. Read `schema_version` (1), `command`, `ok`, `blood_version` (the catalog version of Blood), `results` and `error`. Each result includes the lesson number, package, function, source path, working directory, concepts and task in both languages.
+
+| Result | Meaning |
+| --- | --- |
+| `verified: null` | Search did not run the lesson. Both `tests` and `output` are `null`. |
+| `verified: true` | The symbol was found, tests passed and the output matched both guides. |
+| `verified: false` | A verification step failed. The CLI preserves any available `tests` and `output` data. |
+
+Check for a nonempty result list before reading `results[0].package`. Pass that name to `lesson` as a separate argument. A search with no matches returns `ok: true` and `results: []`. To verify the whole catalog or a track, use `all`, `examples` or `advanced` with `--json`. Verification stops at the first failure.
+
+The exit code is 0 on success and 1 when the verifier detects an error. On failure, inspect `error.code`, `error.message` and `error.failed_tests` (names Blood reported as failed). For example, `tests_failed` identifies a test problem and `guide_mismatch` identifies a discrepancy in a guide. If the compiler cannot start the CLI, check `stderr`.
+
 ## Look up a task
 
 From the root, `find` searches the [JSON catalog](index.json) without running lessons or fetching their dependencies. Every search term must appear in the package name, function, either task description or a concept. Terms can match different fields. Search ignores case and Spanish vowel accents.

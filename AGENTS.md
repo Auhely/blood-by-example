@@ -4,6 +4,7 @@ Start with [Blood for Agents](agents/README.md) or [the task catalog](agents/ind
 
 ## Working agreements
 
+- 2026-12-22 · For machine-readable results append `--json` to `find` or `lesson`. Only claim a verified example when its `verified` field is true. Search returns catalog metadata without running tests. Keep stdout to a single JSON object on success and failure so tools can parse it.
 - 2026-12-22 · Use stable folder names to keep shared links working. The two lesson indexes define reading order. English and Spanish share code, tests and output.
 - 2026-12-22 · Keep `agents/index.json` in the same order as the English and Spanish indexes because the CLI uses those positions for lesson numbers. From the root, use `blood run agents/check.blood -- find race_ok` for local lookup and `blood run agents/check.blood -- lesson replicas` to check one package.
 - 2026-12-22 · To reproduce reader results, use Blood 0.0.19 on your PATH. From the lesson's catalog `cwd`, run `blood check`, `BLOOD_NO_VERDICT_CACHE=1 blood test <package>` and `blood run <package>.main`. Compare stdout with both guides. From the repository root, run `blood test` for the introductory workspace.

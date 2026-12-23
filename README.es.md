@@ -6,7 +6,7 @@ Aprende [Blood](https://github.com/anomalyco/blood) con 40 ejemplos ejecutables 
 
 **[01–20 · Empieza aquí](examples/hello/README.es.md)** · **[21–40 · Ejemplos avanzados](advanced/README.es.md)**
 
-**[Blood for Agents](agents/README.es.md)** · [Buscar código por tarea](agents/index.json) · [Diagnosticar errores](agents/pitfalls.md)
+**[Blood for Agents](agents/README.es.md)** · [Buscar código por tarea](agents/index.json) · [Diagnosticar errores](agents/pitfalls.md) · [Novedades de BFA](CHANGELOG.md)
 
 ## Ejecuta tu primer ejemplo
 

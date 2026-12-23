@@ -1,5 +1,9 @@
 namespace verifier
 
+fn find_lessons(entries: Vec<Entry>, query: str) -> str fails { Invalid } {
+    format_hits(search(entries, query)?)
+}
+
 fn sample() -> Entry {
     Entry {
         package: "demo",
@@ -115,4 +119,61 @@ test "lesson numbers are one based and package names are exact" {
     for key in ["0", "00", "3", "dem", "001", "../demo", "-1", "demo extra"] {
         assert (try lesson_index(entries, key)).is_err()
     }
+}
+
+test "JSON search hits have stable identifiers and no invented test evidence" {
+    let entry = sample()
+    entry.intent_es = "Saludar a \"Ana\"\ncon alegría"
+    let hits = search([entry.clone()], "alegria")?
+    let reply = Response { command: "find", ok: true, blood_version: .Some("0.0.19"), results: hits }
+    let json = std.json.encode(reply)
+    assert !json.contains("\n")
+    let decoded = std.json.decode<Response>(json)?
+    assert decoded.schema_version == 1 && decoded.ok && decoded.error.is_none()
+    assert decoded.results.len() == 1
+    let item = decoded.results[0]
+    assert item.lesson == 1 && item.package == "demo" && item.function == "greet"
+    assert item.intent_es == entry.intent_es
+    assert item.verified.is_none() && item.tests.is_none() && item.output.is_none()
+}
+
+test "an empty result is a successful lookup" {
+    let hits = search([sample()], "sqlite")?
+    let reply = Response { command: "find", ok: true, results: hits }
+    let decoded = std.json.decode<Response>(std.json.encode(reply))?
+    assert decoded.ok && decoded.results.is_empty() && decoded.error.is_none()
+}
+
+fn test_output(code: u8, text: str) -> std.sys.Output {
+    std.sys.Output { status: .Code { code }, stdout: text.clone(), stderr: "" }
+}
+
+test "successful tests alone do not verify a lesson" {
+    let item = describe(0, sample())
+    item.verified = .Some(false)
+    let text = r#"{"ok":true,"executed":2,"passed":2,"failed":0,"refused":0,"skipped":0}"#
+    test_report(test_output(0, text), mut item)?
+    let .Some(counts) = item.tests else { assert false; return }
+    assert counts.passed == 2
+    assert item.verified is .Some(false)
+    assert (try test_report(test_output(1, text), mut item)).is_err()
+}
+
+test "a failed test retains counters and names in the error" {
+    let item = describe(0, sample())
+    let text = r#"{"ok":false,"executed":2,"passed":1,"failed":1,"refused":0,"skipped":0,"choices":[{"name":"a","observation":{"stop":"Complete"}},{"name":"b","observation":{"stop":"Failed"}}]}"#
+    let result = try test_report(test_output(1, text), mut item)
+    let .Err(problem) = result else { assert false; return }
+    assert problem.code == "tests_failed"
+    assert problem.failed_tests.len() == 1 && problem.failed_tests[0] == "b"
+    let .Some(counts) = item.tests else { assert false; return }
+    assert counts.failed == 1 && counts.passed == 1 && !counts.ok
+}
+
+test "invalid and empty test reports cannot pass verification" {
+    let item = describe(0, sample())
+    assert (try test_report(test_output(0, "not JSON"), mut item)).is_err()
+    assert item.tests.is_none()
+    let text = r#"{"ok":true,"executed":0,"passed":0,"failed":0,"refused":0,"skipped":0}"#
+    assert (try test_report(test_output(0, text), mut item)).is_err()
 }
