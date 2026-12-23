@@ -1,0 +1,34 @@
+namespace redisclient
+
+fn encode_ping() -> str {
+    let out = std.bytes.Bytes.new()
+    redis.encode_cmd1(mut out, b"PING")
+    out.to_str() ?? ""
+}
+
+fn ping(port: u64) -> str
+    needs { std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots }
+    fails { redis.Error } {
+    let client = redis.Client.connect_url("redis://127.0.0.1:${port}/0")?
+    defer client.close()
+    client.ping()?
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    if std.sys.Env.arg(0) is .Some(input) {
+        let port = std.num.parse_u64(input) ?? 0
+        if port == 0 || port > 65535 {
+            std.sys.Stdio.write_out("invalid port\n")?
+            return
+        }
+        let reply = provide { std.sys.Host } { ping(port) ?? "request failed" }
+        std.sys.Stdio.write_out("${reply}\n")?
+    } else {
+        let wire = encode_ping()
+        std.sys.Stdio.write_out("PING request: ${wire.len()} bytes\n")?
+    }
+}
+
+test "PING is a one-element RESP array" {
+    assert encode_ping() == "*1\r\n$4\r\nPING\r\n"
+}

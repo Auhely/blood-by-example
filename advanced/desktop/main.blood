@@ -1,0 +1,39 @@
+namespace desktop
+
+@derive(Copy, Eq)
+enum Msg { Toggle }
+
+@derive(Copy)
+struct State { enabled: bool = false }
+
+fn toggle(mut state: State) {
+    state.enabled = !state.enabled
+}
+
+fn draw(state: State, mut canvas: ui.View<Msg>) {
+    canvas.col("panel", ui.Box { gap: 8.0, pad: ui.Insets.all(24.0) }) { mut v =>
+        ui.kit.switch(mut v, "alerts", "Alerts", state.enabled, .Toggle, .Dark)
+    }
+}
+
+fn on(mut state: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg { .Toggle => toggle(mut state) }
+}
+
+pub fn window() -> u8 needs { ui.WindowHost } {
+    ui.app.run("Alert settings", 320.0, 140.0, State {}, draw, on)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let state = State {}
+    toggle(mut state)
+    std.sys.Stdio.write_out("Alerts enabled: ${state.enabled}\n")?
+}
+
+test "a second click restores the initial state" {
+    let state = State {}
+    toggle(mut state)
+    assert state.enabled
+    toggle(mut state)
+    assert !state.enabled
+}

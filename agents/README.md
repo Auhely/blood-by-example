@@ -6,6 +6,14 @@
 
 BFA is the task index for Blood by Example. Use this index to locate a tested pattern in Blood 0.0.19. Pick the smallest matching example, read its function and tests, then check the behavior in the target project. These are standalone teaching packages. Their internal functions are not a public API.
 
+## Two tracks, one catalog
+
+[Lessons 01–20](../README.md) run from the root. [Lessons 21–40](../advanced/README.md) have separate package directories. Each catalog entry names its working directory. Read `package.blood` before building a package with native code. For packages with a lockfile, run `blood pkg fetch --frozen` there first.
+
+Try [deadline](../advanced/deadline/main.blood) for a timeout, [inventory](../advanced/inventory/main.blood) for in-memory SQLite or [modelcheck](../advanced/modelcheck/main.blood) for a finite-state invariant.
+
+From a trusted checkout, `python3 agents/check.py` uses Python 3.9+ and Blood to check symbols, tests and outputs across both tracks. Pass `examples` or `advanced` to select one. The optional window, live Redis connection and Wasm build are separate exercises.
+
 ## Look up a task
 
 Open [index.json](index.json) or use this optional jq query from the repository root.
@@ -18,7 +26,7 @@ Match `intent` or `intent_es` for a goal and `concepts` for exact terms. Paths i
 
 [Choose a pattern](patterns.md) · [Diagnose a failure](pitfalls.md) · [Repository instructions](../AGENTS.md)
 
-## Find a pattern · Buscar por tarea
+## Introductory patterns · Patrones iniciales
 
 | Task · Tarea | Source and symbol | Check before adapting |
 | --- | --- | --- |
@@ -66,5 +74,5 @@ When adapting the pattern, include a test where both providers fail. If the requ
 
 - Read the package's `main.blood` and the guide in the reader's language. Use `blood map --sig` to confirm unfamiliar signatures.
 - Run the targeted test and entry point, replacing `replicas` in the commands above. Compare output with both guides if you edit the lesson.
-- Run `blood check` and `BLOOD_NO_VERDICT_CACHE=1 blood test` before reporting a whole-workspace result.
+- Run `blood check` and `BLOOD_NO_VERDICT_CACHE=1 blood test` to verify the introductory workspace. Run each standalone package separately.
 - Report the source path, command, observed result and any remaining assumption. Label untested suggestions explicitly.

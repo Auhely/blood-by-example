@@ -21,3 +21,9 @@ Ejecuta `blood check`, `blood test` y `blood run hello.main` desde la raíz, sus
 Add each lesson to [the task catalog](agents/index.json). Keep package IDs unique, include both intents and verify the source symbol with `blood map --sig 'hello.*'` using the new package name. Follow the [agent guide](agents/README.md) to test the commands from the declared directory.
 
 Añade cada lección al [catálogo](agents/index.json) con un identificador único y la tarea en ambos idiomas. Comprueba el símbolo con `blood map --sig 'hello.*'` usando el nombre del paquete nuevo. Verifica los comandos desde la carpeta indicada según la [guía](agents/README.es.md).
+
+### Advanced packages · Paquetes avanzados
+
+Keep advanced examples in standalone directories under `advanced/`. Document prerequisites in both guides, check in the dependency lockfile when present, and use a noninteractive default entry point. Keep live services optional. From the root, run `python3 agents/check.py advanced` with Python 3.9+ and Blood 0.0.19.
+
+Los ejemplos avanzados viven en carpetas independientes dentro de `advanced/`. Documenta los requisitos en ambos idiomas, incluye el archivo de bloqueo de dependencias cuando exista y ofrece una entrada predeterminada sin interacción. Los servicios externos son opcionales. Desde la raíz, ejecuta `python3 agents/check.py advanced` con Python 3.9+ y Blood 0.0.19.

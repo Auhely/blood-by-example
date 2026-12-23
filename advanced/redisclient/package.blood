@@ -1,0 +1,11 @@
+Package {
+    name: "redisclient"
+    entry: "redisclient.main"
+    deps: [
+        Dep { name: "redis", source: .Blood, caps: [.Clock, .Fs, .Net, .Random] }
+    ]
+    grants: [
+        Grant { via: ["redis", "tls"], caps: [.Fs] }
+        Grant { via: ["redis", "tls.io"], caps: [.Fs, .Net] }
+    ]
+}

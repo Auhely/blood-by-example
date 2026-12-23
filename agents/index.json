@@ -300,6 +300,325 @@
       "cwd": ".",
       "verify": "blood test replicas",
       "run": "blood run replicas.main"
+    },
+    {
+      "package": "hotkey",
+      "intent": "Build a one-slot generic cache",
+      "intent_es": "Crear una caché genérica de una entrada",
+      "concepts": [
+        "generic",
+        "Cache",
+        "Copy",
+        "Option"
+      ],
+      "source": "advanced/hotkey/main.blood",
+      "function": "lookup",
+      "cwd": "advanced/hotkey",
+      "verify": "blood test hotkey",
+      "run": "blood run hotkey.main"
+    },
+    {
+      "package": "pipeline",
+      "intent": "Chain validation and pricing",
+      "intent_es": "Encadenar validación y cálculo de precios",
+      "concepts": [
+        "Result",
+        "propagation",
+        "validation"
+      ],
+      "source": "advanced/pipeline/main.blood",
+      "function": "total",
+      "cwd": "advanced/pipeline",
+      "verify": "blood test pipeline",
+      "run": "blood run pipeline.main"
+    },
+    {
+      "package": "auditlog",
+      "intent": "Choose a logging policy",
+      "intent_es": "Elegir cómo registrar eventos",
+      "concepts": [
+        "service",
+        "layer",
+        "Logger",
+        "provide"
+      ],
+      "source": "advanced/auditlog/main.blood",
+      "function": "started",
+      "cwd": "advanced/auditlog",
+      "verify": "blood test auditlog",
+      "run": "blood run auditlog.main"
+    },
+    {
+      "package": "injection",
+      "intent": "Inject a stock provider",
+      "intent_es": "Inyectar un proveedor de existencias",
+      "concepts": [
+        "injection",
+        "Stock",
+        "provide",
+        "service"
+      ],
+      "source": "advanced/injection/main.blood",
+      "function": "can_ship",
+      "cwd": "advanced/injection",
+      "verify": "blood test injection",
+      "run": "blood run injection.main"
+    },
+    {
+      "package": "paging",
+      "intent": "Test a pagination property",
+      "intent_es": "Probar una propiedad de paginación",
+      "concepts": [
+        "property",
+        "testing",
+        "Tape",
+        "seed",
+        "pagination"
+      ],
+      "source": "advanced/paging/main.blood",
+      "function": "pages",
+      "cwd": "advanced/paging",
+      "verify": "blood test paging",
+      "run": "blood run paging.main"
+    },
+    {
+      "package": "deadline",
+      "intent": "Limit a request with a timeout",
+      "intent_es": "Poner un límite de tiempo a una solicitud",
+      "concepts": [
+        "with_timeout",
+        "cancellation",
+        "PoolTasks",
+        "SimClock"
+      ],
+      "source": "advanced/deadline/main.blood",
+      "function": "fetch",
+      "cwd": "advanced/deadline",
+      "verify": "blood test deadline",
+      "run": "blood run deadline.main"
+    },
+    {
+      "package": "backoff",
+      "intent": "Cap exponential retry delays",
+      "intent_es": "Limitar la espera entre reintentos",
+      "concepts": [
+        "retry",
+        "exponential",
+        "backoff",
+        "cap"
+      ],
+      "source": "advanced/backoff/main.blood",
+      "function": "delay_ms",
+      "cwd": "advanced/backoff",
+      "verify": "blood test backoff",
+      "run": "blood run backoff.main"
+    },
+    {
+      "package": "workers",
+      "intent": "Process a batch with a worker pool",
+      "intent_es": "Procesar un lote con un grupo de trabajadores",
+      "concepts": [
+        "par_map",
+        "PoolTasks",
+        "workers",
+        "concurrency"
+      ],
+      "source": "advanced/workers/main.blood",
+      "function": "capped",
+      "cwd": "advanced/workers",
+      "verify": "blood test workers",
+      "run": "blood run workers.main"
+    },
+    {
+      "package": "bucket",
+      "intent": "Limit bursts with a token bucket",
+      "intent_es": "Limitar ráfagas con un cubo de fichas",
+      "concepts": [
+        "rate-limit",
+        "token-bucket",
+        "mut"
+      ],
+      "source": "advanced/bucket/main.blood",
+      "function": "allow",
+      "cwd": "advanced/bucket",
+      "verify": "blood test bucket",
+      "run": "blood run bucket.main"
+    },
+    {
+      "package": "breaker",
+      "intent": "Recover a circuit breaker",
+      "intent_es": "Recuperar un circuito tras varios fallos",
+      "concepts": [
+        "circuit-breaker",
+        "enum",
+        "recovery"
+      ],
+      "source": "advanced/breaker/main.blood",
+      "function": "step",
+      "cwd": "advanced/breaker",
+      "verify": "blood test breaker",
+      "run": "blood run breaker.main"
+    },
+    {
+      "package": "healthcheck",
+      "intent": "Serve one local HTTP request",
+      "intent_es": "Servir una petición HTTP local",
+      "concepts": [
+        "HTTP",
+        "server",
+        "localhost",
+        "TCP",
+        "GET"
+      ],
+      "source": "advanced/healthcheck/main.blood",
+      "function": "exchange",
+      "cwd": "advanced/healthcheck",
+      "verify": "blood test healthcheck",
+      "run": "blood run healthcheck.main"
+    },
+    {
+      "package": "restapi",
+      "intent": "Route a REST request to a JSON response",
+      "intent_es": "Responder a una ruta REST con JSON",
+      "concepts": [
+        "HTTP",
+        "REST",
+        "routes",
+        "JSON"
+      ],
+      "source": "advanced/restapi/main.blood",
+      "function": "route",
+      "cwd": "advanced/restapi",
+      "verify": "blood test restapi",
+      "run": "blood run restapi.main"
+    },
+    {
+      "package": "wsframes",
+      "intent": "Decode a WebSocket frame",
+      "intent_es": "Decodificar una trama WebSocket",
+      "concepts": [
+        "WebSocket",
+        "frame",
+        "streaming",
+        "limit"
+      ],
+      "source": "advanced/wsframes/main.blood",
+      "function": "inspect",
+      "cwd": "advanced/wsframes",
+      "verify": "blood test wsframes",
+      "run": "blood run wsframes.main"
+    },
+    {
+      "package": "inventory",
+      "intent": "Query SQLite inventory in memory",
+      "intent_es": "Consultar inventario en SQLite en memoria",
+      "concepts": [
+        "SQLite",
+        "bsqlite",
+        "SQL",
+        "MemFs"
+      ],
+      "source": "advanced/inventory/main.blood",
+      "function": "available",
+      "cwd": "advanced/inventory",
+      "verify": "blood test inventory",
+      "run": "blood run inventory.main"
+    },
+    {
+      "package": "redisclient",
+      "intent": "Inspect a Redis client request",
+      "intent_es": "Inspeccionar una petición de Redis",
+      "concepts": [
+        "Redis",
+        "RESP",
+        "client",
+        "PING"
+      ],
+      "source": "advanced/redisclient/main.blood",
+      "function": "ping",
+      "cwd": "advanced/redisclient",
+      "verify": "blood test redisclient",
+      "run": "blood run redisclient.main"
+    },
+    {
+      "package": "panel",
+      "intent": "Render a terminal dashboard",
+      "intent_es": "Dibujar un panel de terminal",
+      "concepts": [
+        "terminal",
+        "dashboard",
+        "ASCII",
+        "rendering"
+      ],
+      "source": "advanced/panel/main.blood",
+      "function": "bar",
+      "cwd": "advanced/panel",
+      "verify": "blood test panel",
+      "run": "blood run panel.main"
+    },
+    {
+      "package": "desktop",
+      "intent": "Build a native desktop switch",
+      "intent_es": "Crear un interruptor de escritorio nativo",
+      "concepts": [
+        "native",
+        "ui.app",
+        "switch",
+        "state"
+      ],
+      "source": "advanced/desktop/main.blood",
+      "function": "toggle",
+      "cwd": "advanced/desktop",
+      "verify": "blood test desktop",
+      "run": "blood run desktop.main"
+    },
+    {
+      "package": "wasmcalc",
+      "intent": "Call a Blood function from WebAssembly",
+      "intent_es": "Llamar a una función de Blood desde WebAssembly",
+      "concepts": [
+        "WebAssembly",
+        "wasm32",
+        "export",
+        "Node"
+      ],
+      "source": "advanced/wasmcalc/main.blood",
+      "function": "minutes",
+      "cwd": "advanced/wasmcalc",
+      "verify": "blood test wasmcalc",
+      "run": "blood run wasmcalc.main"
+    },
+    {
+      "package": "cbridge",
+      "intent": "Link Blood with C",
+      "intent_es": "Enlazar Blood con C",
+      "concepts": [
+        "C",
+        "FFI",
+        "extern",
+        "service",
+        "ABI"
+      ],
+      "source": "advanced/cbridge/main.blood",
+      "function": "double",
+      "cwd": "advanced/cbridge",
+      "verify": "blood test cbridge",
+      "run": "blood run cbridge.main"
+    },
+    {
+      "package": "modelcheck",
+      "intent": "Check a double-booking invariant",
+      "intent_es": "Verificar una regla contra la doble reserva",
+      "concepts": [
+        "model-checking",
+        "state-space",
+        "invariant"
+      ],
+      "source": "advanced/modelcheck/main.blood",
+      "function": "explore",
+      "cwd": "advanced/modelcheck",
+      "verify": "blood test modelcheck",
+      "run": "blood run modelcheck.main"
     }
   ]
 }

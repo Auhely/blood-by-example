@@ -1,0 +1,21 @@
+namespace cbridge
+
+extern service Native {
+    fn twice(value: u32) -> u32 = "bbe_twice";
+}
+
+fn double(value: u32) -> u32 needs { Native } {
+    Native.twice(value)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let answer = provide { Native } { double(21) }
+    std.sys.Stdio.write_out("C returned ${answer}\n")?
+}
+
+test "a linked C function returns a value" {
+    provide { Native } {
+        assert double(21) == 42
+        assert double(0) == 0
+    }
+}

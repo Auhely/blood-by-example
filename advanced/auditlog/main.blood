@@ -1,0 +1,29 @@
+namespace auditlog
+
+service Logger {
+    fn format(event: str) -> str;
+}
+
+layer Console: Logger {
+    fn format(event: str) -> str { "[app] ${event}" }
+}
+
+layer Silent: Logger {
+    fn format(_event: str) -> str { "" }
+}
+
+fn started() -> str needs { Logger } {
+    Logger.format("started")
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let line = provide { Console } { started() }
+    std.sys.Stdio.write_out("${line}\n")?
+}
+
+test "choose the log policy at the call site" {
+    let loud = provide { Console } { started() }
+    let quiet = provide { Silent } { started() }
+    assert loud == "[app] started"
+    assert quiet == ""
+}

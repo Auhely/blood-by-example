@@ -1,0 +1,23 @@
+namespace backoff
+
+fn delay_ms(retry: u64) -> u64 {
+    let wait = 50u64
+    for _i in 0..retry {
+        if wait >= 400 { break }
+        wait *= 2
+    }
+    wait
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for i in 0..5u64 {
+        let wait = delay_ms(i)
+        std.sys.Stdio.write_out("retry ${i} -> ${wait} ms\n")?
+    }
+}
+
+test "doubling stops at the cap" {
+    assert delay_ms(0) == 50
+    assert delay_ms(2) == 200
+    assert delay_ms(500) == 400
+}

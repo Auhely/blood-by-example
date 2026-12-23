@@ -1,0 +1,23 @@
+namespace inventory
+
+fn available() -> u64 needs { std.sys.Fs } fails { bsqlite.Error } {
+    let db = bsqlite.Database.open_memory([], .Exclusive)?
+    defer bsqlite.Database.close(move db)
+    let _ = db.exec("CREATE TABLE stock(id INTEGER PRIMARY KEY, qty INTEGER)")?
+    let _ = db.exec("INSERT INTO stock VALUES (1, 0), (2, 3), (3, 1)")?
+    let rows = db.query("SELECT id FROM stock WHERE qty > 0")?
+    rows.len()
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, bsqlite.Error } {
+    provide { std.sys.MemFs } {
+        let count = available()?
+        std.sys.Stdio.write_out("In stock: ${count}\n")?
+    }
+}
+
+test "exclude empty stock" {
+    provide { std.sys.MemFs } {
+        assert available()? == 2
+    }
+}

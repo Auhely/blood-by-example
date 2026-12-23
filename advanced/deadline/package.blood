@@ -1,0 +1,4 @@
+Package {
+    name: "deadline"
+    entry: "deadline.main"
+}

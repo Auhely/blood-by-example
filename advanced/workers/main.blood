@@ -1,0 +1,24 @@
+namespace workers
+
+fn capped(items: [u64]) -> Vec<u64> needs { std.tasks.Tasks } {
+    std.tasks.par_map(items) { item =>
+        if item > 100 { 100u64 } else { item }
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.tasks.PoolTasks } {
+        let results = capped([200u64, 4, 70])
+        for n in results { std.sys.Stdio.write_out("${n}\n")? }
+    }
+}
+
+test "parallel mapping preserves input order" {
+    provide { std.tasks.PoolTasks } {
+        let out = capped([101u64, 2, 100])
+        assert out.len() == 3
+        assert out[0] == 100
+        assert out[1] == 2
+        assert out[2] == 100
+    }
+}

@@ -29,4 +29,4 @@ Both failed:   race=error  race_ok=error
 
 Add a fourth call to `compare` with `(true, false)` and print its result. Predict both values, then check the test named `fast success and slow failure`.
 
-[← Previous](../parallel/README.md) · [Contents](../../README.md) · [Suggest a lesson](../../CONTRIBUTING.md)
+[← Previous](../parallel/README.md) · [Contents](../../README.md) · [Suggest a lesson](../../CONTRIBUTING.md) · [Next →](../../advanced/hotkey/README.md)

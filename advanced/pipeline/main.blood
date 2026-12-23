@@ -1,0 +1,31 @@
+namespace pipeline
+
+enum OrderError { Empty, TooMany }
+
+fn validate(count: u64) -> Result<u64, OrderError> {
+    if count == 0 { return .Err(.Empty) }
+    if count > 10 { return .Err(.TooMany) }
+    .Ok(count)
+}
+
+fn total(count: u64) -> Result<u64, OrderError> {
+    let valid = validate(count)?
+    .Ok(valid * 5)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for count in [0u64, 4, 12] {
+        let result = match total(count) {
+            .Ok(v) => "${v} credits",
+            .Err(.Empty) => "empty",
+            .Err(.TooMany) => "limit exceeded",
+        }
+        std.sys.Stdio.write_out("${result}\n")?
+    }
+}
+
+test "validation runs before multiplication" {
+    assert total(0) is .Err(.Empty)
+    assert total(10) is .Ok(50)
+    assert total(11) is .Err(.TooMany)
+}

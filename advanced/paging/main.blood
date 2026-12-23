@@ -1,0 +1,26 @@
+namespace paging
+
+fn pages(rows: u64) -> u64 {
+    let full = rows / 25
+    if rows % 25 == 0 { full } else { full + 1 }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for rows in [0u64, 25, 26] {
+        let n = pages(rows)
+        std.sys.Stdio.write_out("${rows} rows -> ${n} pages\n")?
+    }
+}
+
+test "enough pages with no empty final page" (seed: u64, mut random: std.Tape) {
+    let rows = random.pick(10000)
+    let n = pages(rows)
+    assert n * 25 >= rows
+    if n > 0 { assert (n - 1) * 25 < rows }
+}
+
+test "exact multiple and remainder" {
+    assert pages(0) == 0
+    assert pages(25) == 1
+    assert pages(26) == 2
+}

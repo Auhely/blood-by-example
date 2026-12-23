@@ -1,0 +1,27 @@
+namespace deadline
+
+fn fetch(delay: i64) -> str needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    with_timeout(std.time.millis(100)) {
+        std.tasks.sleep(std.time.millis(delay))?
+        "ready"
+    } catch {
+        std.tasks.Timeout { .. } => "timeout",
+        _ => ?
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.tasks.Cancelled } {
+    provide { std.tasks.PoolTasks } {
+        for delay in [0i64, 300] {
+            let status = fetch(delay)?
+            std.sys.Stdio.write_out("${delay} ms -> ${status}\n")?
+        }
+    }
+}
+
+test "the deadline limits the wait" {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        assert fetch(3)? == "ready"
+        assert fetch(300)? == "timeout"
+    }
+}

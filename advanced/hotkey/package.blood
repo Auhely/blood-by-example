@@ -1,0 +1,4 @@
+Package {
+    name: "hotkey"
+    entry: "hotkey.main"
+}

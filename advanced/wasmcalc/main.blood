@@ -1,0 +1,17 @@
+namespace wasmcalc
+
+@export("minutes")
+pub fn minutes(seconds: u32) -> u32 {
+    seconds / 60
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let result = minutes(125)
+    std.sys.Stdio.write_out("Whole minutes: ${result}\n")?
+}
+
+test "round down" {
+    assert minutes(59) == 0
+    assert minutes(60) == 1
+    assert minutes(125) == 2
+}

@@ -1,0 +1,60 @@
+namespace healthcheck
+
+// One local client sends a complete request, then closes its write half.
+fn receive(fd: std.os.Fd) -> std.bytes.Bytes needs { std.sys.Net } fails { std.sys.IoError } {
+    let data = std.bytes.Bytes.new()
+    for _i in 0..4096u64 {
+        if data.len() >= 4096 { break }
+        let n = std.sys.Net.recv_upto(fd, mut data, 4096 - data.len())?
+        if n == 0 { break }
+    }
+    data
+}
+
+fn respond(raw: [u8]) -> std.bytes.Bytes {
+    let code = try {
+        let head = http.parse_head(raw, raw.len)?
+        if head.method == .Get { 200u16 } else { 405u16 }
+    } catch { http.Rejected { .. } => 400u16 }
+    let reply = std.bytes.Bytes.new()
+    let body = if code == 200 { "ready" } else { "rejected" }
+    http.write_bytes_response(mut reply, code, "text/plain", body, b"", true)
+    reply
+}
+
+fn exchange() -> str needs { std.sys.Net } fails { std.sys.IoError } {
+    let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions { backlog: 1 })?
+    defer { std.sys.Net.close(move listener) ?? () }
+    let port = std.sys.Net.local_port(listener)?
+    let client = std.sys.Net.connect(std.sys.SocketAddr.localhost(port), .None)?
+    defer { std.sys.Net.close(move client) ?? () }
+    let peer = std.sys.Net.accept(listener)?
+    defer { std.sys.Net.close(move peer) ?? () }
+    std.sys.Net.send(client, b"GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n")?
+    std.sys.Net.shutdown_write(client)?
+    let raw = receive(peer)?
+    let reply = respond(raw.view_of())
+    std.sys.Net.send(peer, reply.view_of())?
+    std.sys.Net.shutdown_write(peer)?
+    let received = receive(client)?
+    let text = received.to_str() ?? ""
+    text.split("\r\n")[0].clone()
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let status = provide { std.sys.Host } { exchange()? }
+    std.sys.Stdio.write_out("${status}\n")?
+}
+
+test "allow GET" {
+    let answer = respond(b"GET / HTTP/1.1\r\nHost: local\r\n\r\n")
+    let text = answer.to_str()?
+    assert text.starts_with("HTTP/1.1 200")
+}
+
+test "bad method and invalid request" {
+    let post = respond(b"POST / HTTP/1.1\r\nHost: local\r\nContent-Length: 0\r\n\r\n")
+    let broken = respond(b"bad\r\n\r\n")
+    assert post.to_str()?.starts_with("HTTP/1.1 405")
+    assert broken.to_str()?.starts_with("HTTP/1.1 400")
+}

@@ -1,0 +1,41 @@
+namespace bucket
+
+struct Bucket {
+    tokens: u64 = 2
+    last: u64 = 0
+}
+
+// One token per whole second, up to two.
+fn allow(mut state: Bucket, now: u64) -> bool {
+    if now < state.last { return false }
+    let elapsed = now - state.last
+    if elapsed >= 2 - state.tokens {
+        state.tokens = 2
+    } else {
+        state.tokens += elapsed
+    }
+    state.last = now
+    if state.tokens == 0 { return false }
+    state.tokens -= 1
+    true
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let state = Bucket {}
+    for tick in [0u64, 0, 0, 1] {
+        let ok = allow(mut state, tick)
+        std.sys.Stdio.write_out("t=${tick} allowed=${ok}\n")?
+    }
+}
+
+test "burst, refill and a stale timestamp" {
+    let state = Bucket {}
+    assert allow(mut state, 0)
+    assert allow(mut state, 0)
+    assert !allow(mut state, 0)
+    assert allow(mut state, 1)
+    assert !allow(mut state, 0)
+    assert !allow(mut state, 1)
+    assert allow(mut state, 50)
+    assert state.tokens == 1
+}

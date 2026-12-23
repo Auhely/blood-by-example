@@ -2,9 +2,9 @@
 
 **English** · [Español](README.es.md)
 
-Learn [Blood](https://github.com/anomalyco/blood) in 20 small programs from [Auhely Labs](https://github.com/Auhely). Predict the output, run the code, then change one thing. Each lesson has tests and a challenge.
+Learn [Blood](https://github.com/anomalyco/blood) in 40 runnable examples from [Auhely Labs](https://github.com/Auhely). Predict the output, run the code, then change one thing. Each lesson has tests and a challenge.
 
-**[Start with a greeting](examples/hello/README.md)** · [Count distinct devices](examples/devices/README.md) · [Simulate a server failure](examples/replicas/README.md)
+**[01–20 · Start here](examples/hello/README.md)** · **[21–40 · Advanced examples](advanced/README.md)**
 
 **[Blood for Agents](agents/README.md)** · [Find code by task](agents/index.json) · [Troubleshoot an error](agents/pitfalls.md)
 
@@ -20,7 +20,7 @@ blood run hello.main
 blood test hello
 ```
 
-Expect `Hello, Barranquilla!` and one passing test. Every command in the lessons runs from the repository root.
+Expect `Hello, Barranquilla!` and one passing test. Run lessons 01–20 from this directory. Lessons 21–40 each have their own package directory.
 
 ## First programs
 
@@ -67,8 +67,17 @@ Expect `Hello, Barranquilla!` and one passing test. Every command in the lessons
 | 19 | [Which result comes first when we need both?](examples/parallel/README.md) | Concurrent tasks with `all` |
 | 20 | [What if the fastest server fails?](examples/replicas/README.md) | `race` and `race_ok` |
 
-## Check all 20 examples
+## Advanced examples · 21–40
 
-Run `blood check` and `blood test`. The examples use only the standard library and synthetic data. The file example runs in memory and the concurrency examples simulate time. Tested on macOS arm64.
+Each advanced example is a standalone package. [Open the advanced index](advanced/README.md) for the full list and prerequisites.
+
+- [21–25 · Types, services and tests](advanced/hotkey/README.md)
+- [26–30 · Scheduling and resilience](advanced/deadline/README.md)
+- [31–35 · Network protocols and data](advanced/healthcheck/README.md)
+- [36–40 · Interfaces, interoperability and verification](advanced/panel/README.md)
+
+## Verify your work
+
+Run `blood check` and `blood test` at the root for lessons 01–20. Follow each advanced lesson from its own directory. To verify both tracks with Python 3.9+ and Blood, run `python3 agents/check.py` from the root. This fetches locked dependencies and runs the programs, including a loopback HTTP exchange and a small C function. Tested on macOS arm64.
 
 [Contribute a lesson](CONTRIBUTING.md) · [Official examples](https://github.com/anomalyco/blood/tree/v0.0.19/examples) · [MIT license](LICENSE)

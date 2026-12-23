@@ -1,0 +1,30 @@
+namespace restapi
+
+@derive(std.Json)
+struct Item { id: u64, name: str }
+
+fn route(raw: [u8]) -> (u64, str) {
+    let head = http.parse_head(raw, raw.len) ?? return (400, "bad request")
+    if head.method != .Get { return (405, "method not allowed") }
+    let offset = head.target.off.to_u64()
+    let end = offset + head.path_len.to_u64()
+    let path = std.text.from_utf8_slice(raw[offset..end]) ?? return (400, "bad path")
+    if path != "/items/7" { return (404, "missing") }
+    (200, std.json.encode(Item { id: 7, name: "lamp" }))
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let (code, body) = route(b"GET /items/7 HTTP/1.1\r\nHost: local\r\n\r\n")
+    std.sys.Stdio.write_out("${code} ${body}\n")?
+}
+
+test "ignore the query when matching the path" {
+    let (code, body) = route(b"GET /items/7?x=1 HTTP/1.1\r\nHost: local\r\n\r\n")
+    assert code == 200
+    assert std.json.decode<Item>(body)?.id == 7
+}
+
+test "missing resource and wrong method" {
+    assert route(b"GET /items/8 HTTP/1.1\r\nHost: local\r\n\r\n").0 == 404
+    assert route(b"POST /items/7 HTTP/1.1\r\nHost: local\r\nContent-Length: 0\r\n\r\n").0 == 405
+}

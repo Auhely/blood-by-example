@@ -1,0 +1,23 @@
+namespace wsframes
+
+fn inspect(bytes: [u8]) -> str {
+    match http.ws_decode_frame(bytes, 16) {
+        .Incomplete => "need more bytes",
+        .TooLarge { .. } => "over limit",
+        .Malformed => "invalid",
+        .Frame { frame, .. } => "payload bytes: ${frame.payload.len()}",
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let wire = http.ws_encode_frame(true, 1, b"hi", .None)
+    let partial = inspect(b"\x81")
+    let full = inspect(wire.view_of())
+    std.sys.Stdio.write_out("${partial}\n${full}\n")?
+}
+
+test "respect the payload limit" {
+    assert inspect(b"\x81\x11") == "over limit"
+    assert inspect(b"\x81\x02hi") == "payload bytes: 2"
+    assert inspect(b"\x81\x02h") == "need more bytes"
+}

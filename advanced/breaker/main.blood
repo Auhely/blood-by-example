@@ -1,0 +1,35 @@
+namespace breaker
+
+@derive(Copy, Eq)
+enum State { Closed, Warning, Open, Probe }
+
+fn step(state: State, ok: bool) -> State {
+    match state {
+        .Closed => if ok { .Closed } else { .Warning },
+        .Warning => if ok { .Closed } else { .Open },
+        .Open => .Open,
+        .Probe => if ok { .Closed } else { .Open },
+    }
+}
+
+fn cooldown(state: State) -> State {
+    if state == .Open { .Probe } else { state }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let state = step(step(.Closed, false), false)
+    let blocked = state == .Open
+    let recovered = step(cooldown(state), true) == .Closed
+    std.sys.Stdio.write_out("Blocked: ${blocked}\nRecovered: ${recovered}\n")?
+}
+
+test "a late success cannot close the circuit" {
+    assert step(.Open, true) == .Open
+    assert step(cooldown(.Open), false) == .Open
+    assert step(cooldown(.Open), true) == .Closed
+}
+
+test "only consecutive failures count" {
+    assert step(.Warning, true) == .Closed
+    assert step(.Warning, false) == .Open
+}

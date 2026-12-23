@@ -1,2 +1,5 @@
 .blood/
 .DS_Store
+
+/advanced/wasmcalc/minutes.wasm
+/advanced/desktop/alerts-demo

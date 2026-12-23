@@ -1,0 +1,48 @@
+namespace modelcheck
+
+// Bit 0 and bit 1 represent two claims on the same seat.
+fn explore(exclusive: bool) -> [bool; 4] {
+    let seen = [true, false, false, false]
+    let changed = true
+    for _pass in 0..4u64 {
+        if !changed { break }
+        changed = false
+        for state in 0..4u64 {
+            if !seen[state] { continue }
+            for bit in [1u64, 2] {
+                let next = if (state & bit) != 0 {
+                    state - bit
+                } else if exclusive && state != 0 {
+                    state
+                } else {
+                    state + bit
+                }
+                if !seen[next] {
+                    seen[next] = true
+                    changed = true
+                }
+            }
+        }
+    }
+    seen
+}
+
+fn count_states(seen: [bool; 4]) -> u64 {
+    let count = 0u64
+    for present in seen { if present { count += 1 } }
+    count
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let guarded = count_states(explore(true))
+    let unguarded = count_states(explore(false))
+    std.sys.Stdio.write_out("Guarded: ${guarded} states\nUnguarded: ${unguarded} states\n")?
+}
+
+test "only the unguarded model can double book" {
+    let guarded = explore(true)
+    let unguarded = explore(false)
+    assert !guarded[3]
+    assert unguarded[3]
+    assert count_states(guarded) == 3
+}

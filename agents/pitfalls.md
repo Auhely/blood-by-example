@@ -23,3 +23,9 @@ Run `blood check` at the repository root after each edit. Ejecuta `blood check` 
 ## Test selection · Selección de pruebas
 
 An ambiguous name or zero selected tests cannot establish success. Use the exact package in [index.json](index.json) and check the executed count. Si necesitas repetir sin caché, usa `BLOOD_NO_VERDICT_CACHE=1 blood test replicas`.
+
+## Advanced tooling · Herramientas avanzadas
+
+- **Virtual time** — [deadline](../advanced/deadline/main.blood) uses `Tasks.Deterministic` and `SimClock` for the VM test. Forcing `--engine native` can refuse the test. La demo nativa usa `PoolTasks` para ejercer la espera real. Comprueba tanto el resultado como la prueba.
+- **Seed selection** — From `advanced/paging`, run `blood test --seeds 32`. Check for `pass cases=32`. La prueba sin semilla se omite al usar esa opción. Ejecuta también `blood test paging`.
+- **Wasm linking** — If the linker reports an incompatible LLVM attribute, compare the producer and reader versions. El ejemplo [wasmcalc](../advanced/wasmcalc/README.es.md) usa `--dev`. Una compilación de desarrollo correcta no verifica el enlace de producción.

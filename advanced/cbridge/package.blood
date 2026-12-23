@@ -1,0 +1,5 @@
+Package {
+    name: "cbridge"
+    entry: "cbridge.main"
+    ffi: Ffi { symbols: ["bbe_twice"], common: Link { c_sources: ["twice.c"] } }
+}

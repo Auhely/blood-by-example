@@ -1,0 +1,32 @@
+namespace injection
+
+service Stock {
+    fn available() -> u64;
+}
+
+layer Warehouse: Stock {
+    fn available() -> u64 { 3 }
+}
+
+layer SoldOut: Stock {
+    fn available() -> u64 { 0 }
+}
+
+fn can_ship(count: u64) -> bool needs { Stock } {
+    count > 0 && count <= Stock.available()
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ready = provide { Warehouse } { can_ship(3) }
+    let empty = provide { SoldOut } { can_ship(3) }
+    std.sys.Stdio.write_out("Warehouse: ${ready}\nSold out: ${empty}\n")?
+}
+
+test "same rule with different stock" {
+    provide { Warehouse } {
+        assert can_ship(3)
+        assert !can_ship(4)
+        assert !can_ship(0)
+    }
+    provide { SoldOut } { assert !can_ship(1) }
+}

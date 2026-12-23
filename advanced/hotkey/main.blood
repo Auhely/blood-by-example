@@ -1,0 +1,27 @@
+namespace hotkey
+
+struct Cache<T> {
+    key: u64
+    value: T
+}
+
+fn lookup<T: Copy>(cache: Cache<T>, key: u64) -> Option<T> {
+    if cache.key == key { .Some(cache.value) } else { .None }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let cache = Cache<u64> { key: 7, value: 42 }
+    for key in [7u64, 8] {
+        let result = match lookup(cache, key) {
+            .Some(n) => "hit ${n}",
+            .None => "miss",
+        }
+        std.sys.Stdio.write_out("${key} -> ${result}\n")?
+    }
+}
+
+test "false is still a cache hit" {
+    let cache = Cache<bool> { key: 2, value: false }
+    assert lookup(cache, 2) == .Some(false)
+    assert lookup(cache, 3).is_none()
+}

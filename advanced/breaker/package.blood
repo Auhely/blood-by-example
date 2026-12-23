@@ -1,0 +1,4 @@
+Package {
+    name: "breaker"
+    entry: "breaker.main"
+}

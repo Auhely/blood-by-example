@@ -2,9 +2,9 @@
 
 [English](README.md) · **Español**
 
-Aprende [Blood](https://github.com/anomalyco/blood) con 20 programas breves de [Auhely Labs](https://github.com/Auhely). Predice la salida, ejecuta el código y cambia una cosa. Cada lección incluye pruebas y un reto.
+Aprende [Blood](https://github.com/anomalyco/blood) con 40 ejemplos ejecutables de [Auhely Labs](https://github.com/Auhely). Predice la salida, ejecuta el código y cambia una cosa. Cada lección incluye pruebas y un reto.
 
-**[Empieza con un saludo](examples/hello/README.es.md)** · [Cuenta equipos distintos](examples/devices/README.es.md) · [Simula el fallo de un servidor](examples/replicas/README.es.md)
+**[01–20 · Empieza aquí](examples/hello/README.es.md)** · **[21–40 · Ejemplos avanzados](advanced/README.es.md)**
 
 **[Blood for Agents](agents/README.es.md)** · [Buscar código por tarea](agents/index.json) · [Diagnosticar errores](agents/pitfalls.md)
 
@@ -20,7 +20,7 @@ blood run hello.main
 blood test hello
 ```
 
-Verás `Hello, Barranquilla!` y una prueba superada. Ejecuta los comandos de las lecciones desde la raíz del repositorio.
+Verás `Hello, Barranquilla!` y una prueba superada. Ejecuta las lecciones 01–20 desde esta carpeta. Las lecciones 21–40 tienen cada una su propia carpeta de paquete.
 
 ## Primeros programas
 
@@ -67,8 +67,17 @@ Verás `Hello, Barranquilla!` y una prueba superada. Ejecuta los comandos de las
 | 19 | [¿Qué resultado va primero si necesitamos ambos?](examples/parallel/README.es.md) | Tareas concurrentes con `all` |
 | 20 | [¿Y si falla el servidor más rápido?](examples/replicas/README.es.md) | `race` y `race_ok` |
 
-## Comprueba los 20 ejemplos
+## Ejemplos avanzados · 21–40
 
-Ejecuta `blood check` y `blood test`. Los ejemplos usan solo la biblioteca estándar y datos sintéticos. El ejercicio de archivos funciona en memoria y los de concurrencia simulan el tiempo. Probado en macOS arm64.
+Cada ejemplo avanzado es un paquete independiente. [Consulta el índice avanzado](advanced/README.es.md) para ver los requisitos y la lista completa.
+
+- [21–25 · Tipos, servicios y pruebas](advanced/hotkey/README.es.md)
+- [26–30 · Planificación y tolerancia a fallos](advanced/deadline/README.es.md)
+- [31–35 · Protocolos de red y datos](advanced/healthcheck/README.es.md)
+- [36–40 · Interfaces, interoperabilidad y verificación](advanced/panel/README.es.md)
+
+## Comprueba tu trabajo
+
+Ejecuta `blood check` y `blood test` en la raíz para las lecciones 01–20. Sigue cada lección avanzada desde su carpeta. Para verificar ambos recorridos con Python 3.9+ y Blood, ejecuta `python3 agents/check.py` en la raíz. Descarga las dependencias fijadas y ejecuta los programas, incluida una petición HTTP local y una función en C. Probado en macOS arm64.
 
 [Aporta una lección](CONTRIBUTING.md) · [Ejemplos oficiales](https://github.com/anomalyco/blood/tree/v0.0.19/examples) · [Licencia MIT](LICENSE)

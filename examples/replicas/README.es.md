@@ -29,4 +29,4 @@ Both failed:   race=error  race_ok=error
 
 Añade una cuarta llamada a `compare` con `(true, false)` e imprime el resultado. Predice ambos valores y contrástalos con la prueba `fast success and slow failure`.
 
-[← Anterior](../parallel/README.es.md) · [Índice](../../README.es.md) · [Propón una lección](../../CONTRIBUTING.md)
+[← Anterior](../parallel/README.es.md) · [Índice](../../README.es.md) · [Propón una lección](../../CONTRIBUTING.md) · [Siguiente →](../../advanced/hotkey/README.es.md)

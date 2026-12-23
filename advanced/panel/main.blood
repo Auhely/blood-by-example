@@ -1,0 +1,23 @@
+namespace panel
+
+fn bar(load: u64) -> str {
+    let line = "["
+    for i in 0..10u64 {
+        line.push(if i < load / 10 { "#" } else { "." })
+    }
+    line.push("]")
+    line
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for n in [20u64, 60, 95] {
+        let meter = bar(n)
+        std.sys.Stdio.write_out("CPU ${meter} ${n}%\n")?
+    }
+}
+
+test "ten cells even at the boundaries" {
+    assert bar(0) == "[..........]"
+    assert bar(100) == "[##########]"
+    assert bar(45) == "[####......]"
+}

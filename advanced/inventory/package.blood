@@ -1,0 +1,7 @@
+Package {
+    name: "inventory"
+    entry: "inventory.main"
+    deps: [
+        Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }
+    ]
+}

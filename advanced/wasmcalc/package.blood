@@ -1,0 +1,5 @@
+Package {
+    name: "wasmcalc"
+    entry: "wasmcalc.main"
+    ffi: Ffi { symbols: ["minutes"] }
+}
