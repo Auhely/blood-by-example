@@ -6,6 +6,8 @@ Learn [Blood](https://github.com/anomalyco/blood) in 20 small programs from [Auh
 
 **[Start with a greeting](examples/hello/README.md)** · [Count distinct devices](examples/devices/README.md) · [Simulate a server failure](examples/replicas/README.md)
 
+**[Blood for Agents](agents/README.md)** · [Find code by task](agents/index.json) · [Troubleshoot an error](agents/pitfalls.md)
+
 ## Run your first example
 
 Use [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) on your PATH. Blood is in pre-alpha. Other versions may behave differently.

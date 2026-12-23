@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "blood_version": "0.0.19",
+  "examples": [
+    {
+      "package": "hello",
+      "intent": "Format a greeting",
+      "intent_es": "Formatear un saludo",
+      "concepts": [
+        "str",
+        "interpolation",
+        "Stdio"
+      ],
+      "source": "examples/hello/main.blood",
+      "function": "greet",
+      "cwd": ".",
+      "verify": "blood test hello",
+      "run": "blood run hello.main"
+    },
+    {
+      "package": "duration",
+      "intent": "Split a duration",
+      "intent_es": "Convertir segundos",
+      "concepts": [
+        "u64",
+        "tuple",
+        "division",
+        "remainder"
+      ],
+      "source": "examples/duration/main.blood",
+      "function": "split_time",
+      "cwd": ".",
+      "verify": "blood test duration",
+      "run": "blood run duration.main"
+    },
+    {
+      "package": "latency",
+      "intent": "Test a threshold",
+      "intent_es": "Probar un umbral",
+      "concepts": [
+        "if",
+        "threshold",
+        "boundary"
+      ],
+      "source": "examples/latency/main.blood",
+      "function": "classify",
+      "cwd": ".",
+      "verify": "blood test latency",
+      "run": "blood run latency.main"
+    },
+    {
+      "package": "hours",
+      "intent": "Check a time window",
+      "intent_es": "Validar un horario",
+      "concepts": [
+        "bool",
+        "range",
+        "&&"
+      ],
+      "source": "examples/hours/main.blood",
+      "function": "is_open",
+      "cwd": ".",
+      "verify": "blood test hours",
+      "run": "blood run hours.main"
+    },
+    {
+      "package": "retries",
+      "intent": "Stop on success",
+      "intent_es": "Detener reintentos",
+      "concepts": [
+        "break",
+        "loop",
+        "attempts"
+      ],
+      "source": "examples/retries/main.blood",
+      "function": "attempts",
+      "cwd": ".",
+      "verify": "blood test retries",
+      "run": "blood run retries.main"
+    },
+    {
+      "package": "labels",
+      "intent": "Skip empty fields",
+      "intent_es": "Omitir campos vacíos",
+      "concepts": [
+        "split",
+        "trim",
+        "continue"
+      ],
+      "source": "examples/labels/main.blood",
+      "function": "count_labels",
+      "cwd": ".",
+      "verify": "blood test labels",
+      "run": "blood run labels.main"
+    },
+    {
+      "package": "queue",
+      "intent": "Filter in order",
+      "intent_es": "Filtrar en orden",
+      "concepts": [
+        "Vec",
+        "push",
+        "filter"
+      ],
+      "source": "examples/queue/main.blood",
+      "function": "pending",
+      "cwd": ".",
+      "verify": "blood test queue",
+      "run": "blood run queue.main"
+    },
+    {
+      "package": "devices",
+      "intent": "Deduplicate IDs",
+      "intent_es": "Contar equipos únicos",
+      "concepts": [
+        "Map",
+        "deduplication"
+      ],
+      "source": "examples/devices/main.blood",
+      "function": "count_devices",
+      "cwd": ".",
+      "verify": "blood test devices",
+      "run": "blood run devices.main"
+    },
+    {
+      "package": "tickets",
+      "intent": "Choose a default",
+      "intent_es": "Aplicar un valor por defecto",
+      "concepts": [
+        "struct",
+        "default"
+      ],
+      "source": "examples/tickets/main.blood",
+      "function": "priority",
+      "cwd": ".",
+      "verify": "blood test tickets",
+      "run": "blood run tickets.main"
+    },
+    {
+      "package": "states",
+      "intent": "Model states",
+      "intent_es": "Representar estados",
+      "concepts": [
+        "enum",
+        "match"
+      ],
+      "source": "examples/states/main.blood",
+      "function": "describe",
+      "cwd": ".",
+      "verify": "blood test states",
+      "run": "blood run states.main"
+    },
+    {
+      "package": "copy",
+      "intent": "Keep a snapshot",
+      "intent_es": "Conservar una copia",
+      "concepts": [
+        "clone",
+        "move",
+        "ownership"
+      ],
+      "source": "examples/copy/main.blood",
+      "function": "publish",
+      "cwd": ".",
+      "verify": "blood test copy",
+      "run": "blood run copy.main"
+    },
+    {
+      "package": "unread",
+      "intent": "Mutate a counter",
+      "intent_es": "Reiniciar un contador",
+      "concepts": [
+        "mut",
+        "borrow"
+      ],
+      "source": "examples/unread/main.blood",
+      "function": "take_count",
+      "cwd": ".",
+      "verify": "blood test unread",
+      "run": "blood run unread.main"
+    },
+    {
+      "package": "search",
+      "intent": "Find an available slot",
+      "intent_es": "Buscar un puesto libre",
+      "concepts": [
+        "Option",
+        "Some",
+        "None"
+      ],
+      "source": "examples/search/main.blood",
+      "function": "first_free",
+      "cwd": ".",
+      "verify": "blood test search",
+      "run": "blood run search.main"
+    },
+    {
+      "package": "quantities",
+      "intent": "Detect missing input",
+      "intent_es": "Distinguir campos vacíos",
+      "concepts": [
+        "parse_u64",
+        "fails",
+        "catch"
+      ],
+      "source": "examples/quantities/main.blood",
+      "function": "quantity",
+      "cwd": ".",
+      "verify": "blood test quantities",
+      "run": "blood run quantities.main"
+    },
+    {
+      "package": "percent",
+      "intent": "Restrict a number",
+      "intent_es": "Acotar un número",
+      "concepts": [
+        "refinement",
+        "check",
+        "Option"
+      ],
+      "source": "examples/percent/main.blood",
+      "function": "label",
+      "cwd": ".",
+      "verify": "blood test percent",
+      "run": "blood run percent.main"
+    },
+    {
+      "package": "pagesize",
+      "intent": "Replace disk I/O",
+      "intent_es": "Simular archivos",
+      "concepts": [
+        "MemFs",
+        "Fs",
+        "needs",
+        "provide"
+      ],
+      "source": "examples/pagesize/main.blood",
+      "function": "setting",
+      "cwd": ".",
+      "verify": "blood test pagesize",
+      "run": "blood run pagesize.main"
+    },
+    {
+      "package": "readings",
+      "intent": "Decode JSON",
+      "intent_es": "Leer JSON",
+      "concepts": [
+        "Json",
+        "derive",
+        "decode",
+        "encode"
+      ],
+      "source": "examples/readings/main.blood",
+      "function": "summary",
+      "cwd": ".",
+      "verify": "blood test readings",
+      "run": "blood run readings.main"
+    },
+    {
+      "package": "clock",
+      "intent": "Test a deadline",
+      "intent_es": "Probar un vencimiento",
+      "concepts": [
+        "Clock.Fixed",
+        "deadline"
+      ],
+      "source": "examples/clock/main.blood",
+      "function": "expired",
+      "cwd": ".",
+      "verify": "blood test clock",
+      "run": "blood run clock.main"
+    },
+    {
+      "package": "parallel",
+      "intent": "Wait for both",
+      "intent_es": "Esperar ambas tareas",
+      "concepts": [
+        "all",
+        "concurrency",
+        "SimClock"
+      ],
+      "source": "examples/parallel/main.blood",
+      "function": "report",
+      "cwd": ".",
+      "verify": "blood test parallel",
+      "run": "blood run parallel.main"
+    },
+    {
+      "package": "replicas",
+      "intent": "First success",
+      "intent_es": "Primera respuesta válida",
+      "concepts": [
+        "race_ok",
+        "race",
+        "concurrency",
+        "SimClock"
+      ],
+      "source": "examples/replicas/main.blood",
+      "function": "first_success",
+      "cwd": ".",
+      "verify": "blood test replicas",
+      "run": "blood run replicas.main"
+    }
+  ]
+}

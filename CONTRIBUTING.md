@@ -15,3 +15,9 @@ Empieza con una pregunta que se pueda contestar ejecutando un programa pequeño.
 Para añadir una lección, copia `examples/hello/` a una carpeta nueva con un nombre breve y estable. Ajusta el nombre del paquete, el punto de entrada y el espacio de nombres. Usa datos sintéticos, prueba la idea principal y deja un cambio que el lector pueda intentar. Guarda ambas guías junto al código compartido. Enlaza la lección desde los dos índices.
 
 Ejecuta `blood check`, `blood test` y `blood run hello.main` desde la raíz, sustituyendo `hello` por el nombre del paquete. Compara la salida real con ambas guías. Indica qué versión de Blood usaste.
+
+## Blood for Agents
+
+Add each lesson to [the task catalog](agents/index.json). Keep package IDs unique, include both intents and verify the source symbol with `blood map --sig 'hello.*'` using the new package name. Follow the [agent guide](agents/README.md) to test the commands from the declared directory.
+
+Añade cada lección al [catálogo](agents/index.json) con un identificador único y la tarea en ambos idiomas. Comprueba el símbolo con `blood map --sig 'hello.*'` usando el nombre del paquete nuevo. Verifica los comandos desde la carpeta indicada según la [guía](agents/README.es.md).
