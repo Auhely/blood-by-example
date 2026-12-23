@@ -1,0 +1,193 @@
+namespace install
+
+// Published SHA256SUMS.txt for anomalyco/blood v0.0.19. Changing the
+// catalog's compiler requires reviewing the release and its hashes together.
+const VERSION: str = "0.0.19"
+
+struct Asset { host: str, sha256: str }
+
+fn release(os: std.os.Os, arch: Option<std.os.CpuArch>) -> Asset fails { Problem } {
+    if os == .MacOs && arch is .Some(.Aarch64) {
+        return Asset { host: "macos-arm64", sha256: "7cbb55dae59d7224e2d1fb1c6a204a4d360105c258f7a8a0e463637ced922128" }
+    }
+    if os == .Linux && arch is .Some(.Aarch64) {
+        return Asset { host: "linux-arm64", sha256: "248d179c4d42c238a05ab8508b5de2c9ee32782290532274e8056393e46d1e90" }
+    }
+    if os == .Linux && arch is .Some(.X86_64) {
+        return Asset { host: "linux-x86_64", sha256: "1ed9c1a22f26a5de04901a0cd2ac4e5dc86fc74dc1151231d30cc01f88a1b9c8" }
+    }
+    fail Problem { message: "No Blood $VERSION download for this platform" }
+}
+
+fn matches_version(output: str) -> bool {
+    output.trim() == "blood $VERSION" || output.starts_with("blood $VERSION ")
+}
+
+fn compatible(path: str) -> bool needs { std.sys.Process } {
+    let cmd = std.sys.command(path)
+    cmd.args = ["--version"]
+    cmd.timeout_ns = 5000000000
+    let result: Option<std.sys.Output> = try std.sys.Process.run_status(cmd)
+    let .Some(output) = result else { return false }
+    output.status is .Code { code: 0 } && matches_version(output.stdout)
+}
+
+fn check_archive(bytes: [u8], expected: str) fails { Problem } {
+    let actual = std.enc.hex_32(std.crypto.sha256(bytes))
+    require(actual == expected, "Blood SHA-256 mismatch. Download discarded.")?
+}
+
+fn fetch(asset: Asset, tmp: str, dest: str)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, Problem } {
+    let file = "blood-$VERSION-${asset.host}.tar.gz"
+    let url = "https://github.com/anomalyco/blood/releases/download/v$VERSION/$file"
+    let archive = "$tmp/$file"
+    std.sys.Stdio.eprintln("  Downloading $file")
+    run("/usr/bin/curl", ["-q", "--fail", "--silent", "--show-error", "--location",
+        "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "15",
+        "--max-time", "300", "--retry", "2", "--output", archive.clone(), url.clone()], tmp)?
+    check_archive(std.sys.Fs.read(archive)?, asset.sha256)?
+    std.sys.Stdio.eprintln("  ✓ SHA-256 verified")
+    let staged = "$tmp/toolchain"
+    std.sys.Fs.create_dir_mode(staged, 0o700)?
+    // Only extract the exact archive pinned above into a fresh directory.
+    run("/usr/bin/tar", ["-xzf", archive.clone()], staged)?
+    require(std.sys.Fs.stat("$staged/blood")?.kind == .File &&
+        std.sys.Fs.stat("$staged/std-store/sysroot.k2")?.kind == .File &&
+        compatible("$staged/blood"), "Invalid Blood $VERSION toolchain")?
+    require(!std.sys.Fs.exists(dest)?, "Refusing to replace $dest")?
+    std.sys.Fs.rename(staged, dest)?
+}
+
+fn agreed(answer: str) -> bool {
+    let text = answer.trim()
+    text == "y" || text == "Y" || text == "yes" || text == "s" || text == "S" || text == "sí"
+}
+
+fn confirm() needs { std.sys.Stdio } fails { std.sys.IoError, Problem } {
+    require(std.sys.Stdio.is_tty(0), "Blood $VERSION required. Run interactively or pass --yes to download it.")?
+    std.sys.Stdio.write_err_bytes("  Blood $VERSION is required.\n  Source  github.com/anomalyco/blood\n  Target  ~/.local/share/bfa/toolchains/v$VERSION\n\n  Download Blood for BFA? [y/N] ")?
+    let buf = std.bytes.Bytes.new()
+    std.sys.Stdio.read_in_max(mut buf, 64)?
+    require(agreed(buf.to_str() ?? ""), "Cancelled. No download started.")?
+}
+
+fn unpack(tmp: str) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, Problem } {
+    let data: Option<Vec<u8>> = try std.enc.base64_decode_vec(payload(), .Standard)
+    let .Some(bytes) = data else { fail Problem { message: "Invalid embedded BFA archive" } }
+    let root = "$tmp/source"
+    std.sys.Fs.create_dir_mode(root, 0o700)?
+    std.sys.Fs.write("$tmp/bfa.tar.gz", bytes)?
+    run("/usr/bin/tar", ["-xzf", "$tmp/bfa.tar.gz"], root)?
+    root
+}
+
+test "exact compiler version including optional build metadata" {
+    assert matches_version("blood 0.0.19\n")
+    assert matches_version("blood 0.0.19 (#build)")
+    assert !matches_version("blood 0.0.190")
+    assert !matches_version("blood 0.0.19-dev")
+}
+
+test "only allow published artifacts" {
+    assert release(.MacOs, .Some(.Aarch64))?.host == "macos-arm64"
+    assert release(.Linux, .Some(.X86_64))?.host == "linux-x86_64"
+    assert release(.Linux, .Some(.Aarch64))?.host == "linux-arm64"
+    let intel_mac: Option<Asset> = try release(.MacOs, .Some(.X86_64))
+    assert intel_mac.is_none()
+}
+
+test "changed bytes reject the archive" {
+    let digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    check_archive("abc", digest)?
+    let altered: Option<()> = try check_archive("abd", digest)
+    assert altered.is_none()
+}
+
+test "download requires explicit consent" {
+    assert agreed("y\n")
+    assert agreed("sí")
+    assert !agreed("")
+    assert !agreed("N")
+}
+
+fn locate(home: str, store: str, dest: str) -> Option<str>
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
+    let found = std.sys.which("blood", .BinaryOnly) ?? ""
+    let blood_home = std.sys.Env.var("BLOOD_HOME") ?? "$home/.blood"
+    for candidate in [found.clone(), "$dest/blood", "$store/current/blood",
+                      "$blood_home/bin/blood", "$blood_home/toolchains/v$VERSION/blood"] {
+        if !candidate.starts_with("/") || !std.sys.Fs.exists(candidate)? { continue }
+        let path = std.sys.Fs.resolve(candidate)?
+        if compatible(path) { return .Some(path.clone()) }
+    }
+    .None
+}
+
+fn provision(home: str, store: str, yes: bool) -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, Problem } {
+    let base = "$store/toolchains"
+    let dest = "$base/v$VERSION"
+    if std.sys.Fs.exists(base)? {
+        require(std.sys.Fs.stat(base)?.kind == .Dir, "Expected a directory: $base")?
+    }
+    if std.sys.Fs.exists(dest)? {
+        require(std.sys.Fs.stat(dest)?.kind == .Dir, "Expected a directory: $dest")?
+    }
+    if locate(home, store, dest)? is .Some(path) {
+        std.sys.Stdio.eprintln("  ✓ Reusing Blood $VERSION · $path")
+        return path
+    }
+    require(!std.sys.Fs.exists(dest)?, "Check the existing toolchain at $dest before retrying")?
+    let asset = release(std.os.target(), std.os.host_arch_raw())?
+    if !yes { confirm()? }
+    std.sys.Fs.make_dir_all(base)?
+    let tmp = "$base/.download-${std.sys.Process.pid()}"
+    std.sys.Fs.create_dir_mode(tmp, 0o700)?
+    defer { std.sys.Fs.remove_tree(tmp) ?? () }
+    fetch(asset, tmp, dest)?
+    std.sys.Stdio.eprintln("  ✓ Blood $VERSION installed for BFA")
+    "$dest/blood"
+}
+
+fn bootstrap(args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, Problem } {
+    let usage = "BFA  /  Blood for Agents   ·   Auhely Labs\n\n  ./bfa-install              Install or update BFA\n  ./bfa-install --yes        Allow a private Blood $VERSION download\n  ./bfa-install --uninstall  Remove bfa and keep data\n"
+    if args == ["--help"] || args == ["-h"] { std.sys.Stdio.write_out(usage)?; return }
+    let uninstall = args == ["--uninstall"]
+    let yes = args == ["--yes"]
+    require(args.is_empty() || yes || uninstall, usage)?
+    let home = std.sys.Env.var("HOME") ?? ""
+    require(home.starts_with("/") && home != "/", "Set HOME to your absolute home directory")?
+    let store = "$home/.local/share/bfa"
+    let link = "$home/.local/bin/bfa"
+    if std.sys.Fs.exists(link)? { check_link(link, "$store/current/bfa-cli")? }
+    std.sys.Fs.make_dir_all(store)?
+    require(std.sys.Fs.stat(store)?.kind == .Dir, "Expected a directory: $store")?
+    let fd = std.sys.Fs.open("$store/install.lock", .ReadWriteCreateNoFollow)?
+    defer { std.sys.Fs.close(move fd) ?? () }
+    try { std.sys.Fs.lock(fd, .ExclusiveNonBlocking)? } catch {
+        std.sys.IoError { kind, .. } => {
+            if kind == .WouldBlock { fail Problem { message: "Another BFA installation is running. Try again later." } }
+            fail Problem { message: "Cannot lock $store/install.lock ($kind)" }
+        },
+    }
+    if uninstall { install(args, ".", .None)?; return }
+    check_current("$store/current")?
+    std.sys.Stdio.eprintln("BFA  /  Blood for Agents   ·   Auhely Labs\n")
+    let compiler = provision(home, store, yes)?
+    let tmp = "$store/.setup-${std.sys.Process.pid()}"
+    std.sys.Fs.create_dir_mode(tmp, 0o700)?
+    defer { std.sys.Fs.remove_tree(tmp) ?? () }
+    let source = unpack(tmp)?
+    std.sys.Stdio.eprintln("  Building BFA…")
+    install([], source, .Some(compiler.clone()))?
+}
+
+pub fn launch() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } {
+    try { bootstrap(std.os.args())? } catch {
+        Problem { message } => { std.sys.Stdio.eprintln("BFA: $message"); return 1 },
+        std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("BFA: $path ($kind)"); return 1 },
+    }
+    0
+}

@@ -6,6 +6,95 @@
 
 BFA is the task index for Blood by Example. Use this index to locate a tested pattern in Blood 0.0.19. Pick the smallest matching example, read its function and tests, then check the behavior in the target project. These are standalone teaching packages. Their internal functions are not a public API.
 
+## Install the bfa command
+
+### Linux · ARM64 and AMD64
+
+Download `SHA256SUMS.txt` and the matching archive from [v0.2.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.2.0) into an empty directory. Use `arm64` for `aarch64` or `amd64` for `x86_64` with x86-64-v3. The installer includes all 40 lessons. You need internet access, a writable home directory and the [Linux prerequisites](../docs/linux.md). Ubuntu 24.04 with Clang 19 is recommended. On Debian 13, Blood 0.0.19 can refuse the native link for lesson 37.
+
+```sh
+arch=arm64  # or amd64
+file="bfa-install-v0.2.0-linux-$arch.tar.gz"
+grep -F "  $file" SHA256SUMS.txt | sha256sum -c - &&
+  tar -xzf "$file" && ./bfa-install
+export PATH="$HOME/.local/bin:$PATH"
+bfa
+bfa doctor
+bfa lesson deadline
+```
+
+The installer looks for Blood 0.0.19 on your `PATH`, in BFA and in the standard Blood installation. If missing, it asks before downloading the [official release](https://github.com/anomalyco/blood/releases/tag/v0.0.19). Press `y` to accept. It checks the SHA-256 pinned in the [source](../installer/bootstrap.blood) before extracting to `~/.local/share/bfa/toolchains/v0.0.19`. This copy is private to BFA. Other versions and shell settings stay intact.
+
+For automation, use `./bfa-install --yes`. To remove the command and keep the data and compiler, use `./bfa-install --uninstall`. Run the installer again to update BFA. The installer is written in Blood and uses the system utilities `curl` and `tar`.
+
+### From source · Apple Silicon and Linux
+
+On macOS 15 or newer, use Xcode Command Line Tools and [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19). BFA v0.2.0 ships for Mac as source. Download `blood-by-example-0.2.0.tar.gz` and `SHA256SUMS.txt` from the same release. In a fresh directory, verify the archive before extracting it.
+
+```sh
+grep -F '  blood-by-example-0.2.0.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
+  tar -xzf blood-by-example-0.2.0.tar.gz && cd blood-by-example-0.2.0
+```
+
+From the root of a trusted checkout, with Blood 0.0.19 on your `PATH`, run the [Blood installer](../install.blood).
+
+```sh
+blood run install.blood
+export PATH="$HOME/.local/bin:$PATH"
+bfa
+bfa --version
+bfa find "first successful response"
+bfa lesson replicas
+bfa lesson replicas --json
+```
+
+If your terminal cannot find `bfa`, add `export PATH="$HOME/.local/bin:$PATH"` to your shell configuration and open a new terminal. The installer leaves shell settings and unrelated commands alone.
+
+The installer runs `blood pkg fetch` in the new copy of each lesson with dependencies, followed by `blood pkg fetch --frozen`. It compares each `package.lock` byte for byte after both steps. If either step fails or changes the file, the previous installation stays active.
+
+You can move the source checkout after installation. Result paths are relative to `~/.local/share/bfa/current`. To verify lessons, keep the Blood compiler at its original location. If you move the compiler or update the repository, rerun `blood run install.blood` to prepare a new copy and activate it once ready.
+
+To remove the command, run `blood run install.blood -- --uninstall` from the repository. This removes the `~/.local/bin/bfa` link. Copies and build caches remain in `~/.local/share/bfa` for you to review before deleting them.
+
+## Diagnose your environment
+
+```sh
+bfa doctor
+bfa doctor --json
+```
+
+Run [doctor](doctor.blood) before checking lessons or after switching machines. It checks your system and CPU architecture, validates the catalog and queries Blood, Clang and Git versions. The installed command uses the Blood compiler selected at installation. In a checkout, `./bfa doctor` uses Blood on your `PATH`.
+
+`6/6 offline` means Blood validated all six lessons with locked dependencies against your local cache. For each one, BFA runs `blood pkg fetch --frozen --offline` on temporary copies of the manifest and lockfile. It never installs tools, downloads packages or runs lessons. For an empty cache, rerun the installer online. In a checkout, review the lockfile and run `blood pkg fetch` in each affected directory, then retry.
+
+On Linux, a warning appears if `asm/errno.h` resolves under `/usr/lib/linux/uapi/`. Check native linking with `bfa lesson desktop`. Run `bfa all` to test all 40 lessons.
+
+The diagnostic JSON is identical in both languages. Read `checks[].id`, `status` (`pass`, `warn`, `fail` or `skip`), `detail` and `hint`. The `dependencies` field contains `total`, `verified` and the names in `failed`, or is `null` when the cache could not be checked. Warnings allow exit 0. Failed checks return `ok: false` and exit 1. Invalid arguments return the usual usage error.
+
+## Test changes in a development checkout
+
+From the repository root, with Blood 0.0.19 on your `PATH`, build the CLI and look up a lesson.
+
+```sh
+(cd agents && blood build -o ../bfa)
+./bfa --help
+./bfa --version
+./bfa doctor
+./bfa find "first successful response"
+./bfa lesson replicas
+./bfa lesson replicas --json
+```
+
+Running `./bfa` opens help in English. Use `--lang es` for Spanish or `--lang en` for English. Supply the option once before or after the command and before `--json`. Search accepts either language regardless of the display language.
+
+`find` shows the function, source path and next command. `lesson` accepts a name or number and displays the program's own output after checking the source, tests and both guides. Try `./bfa --lang es lesson deadline` to see Spanish labels alongside the original `0 ms -> ready` and `300 ms -> timeout` lines. The `examples`, `advanced` and `all` commands summarize totals. Only run examples from a trusted checkout.
+
+The executable uses files in the checkout. Rebuild it after changing the CLI. `-V` prints the BFA version and, when the catalog is readable and valid, the live lesson and phrase counts and target Blood version. `-h` shows help. Search and verification share the original verifier's JSON. `--version --json` and `--help --json` include `bfa_version` and the informational fields `catalog` and `help`.
+
+Help and version draw the Auhely mark with cell backgrounds to avoid gaps between lines. On supported terminals, coral highlights commands and light gray identifies paths and versions. Set `NO_COLOR=1` to use plain Unicode blocks. The text help footer includes the Auhely Labs credit and repository address.
+
+Redirected output and JSON omit the mark and colors. Text errors go to `stderr`. With a trailing `--json`, errors go to `stdout`. The display language leaves search and verification JSON unchanged.
+
 ## Two tracks, one catalog
 
 [Lessons 01–20](../README.md) run from the root. [Lessons 21–40](../advanced/README.md) have separate package directories. Each catalog entry names its working directory. Read `package.blood` before building a package with native code. For packages with a lockfile, run `blood pkg fetch --frozen` there first.
@@ -45,9 +134,24 @@ Check for a nonempty result list before reading `results[0].package`. Pass that 
 
 The exit code is 0 on success and 1 when the verifier detects an error. On failure, inspect `error.code`, `error.message` and `error.failed_tests` (names Blood reported as failed). For example, `tests_failed` identifies a test problem and `guide_mismatch` identifies a discrepancy in a guide. If the compiler cannot start the CLI, check `stderr`.
 
+With `native_link_failed`, Blood could not link the native test and never ran it. On Linux, BFA tries a diagnostic build in a temporary directory without running the lesson. When Blood identifies a rejected system header, the message includes its path and target. Inspect `tests.refused` and `tests.executed`. The result keeps `verified: false` and `output: null`.
+
 ## Look up a task
 
-From the root, `find` searches the [JSON catalog](index.json) without running lessons or fetching their dependencies. Every search term must appear in the package name, function, either task description or a concept. Terms can match different fields. Search ignores case and Spanish vowel accents.
+From the root, `find` searches the [JSON catalog](index.json) without running lessons or fetching their dependencies. Describe the task even if you don't know the function name.
+
+```sh
+blood run agents/check.blood -- find "How do I get the first successful response?" --json
+blood run agents/check.blood -- find "cancel a slow request"
+```
+
+The first query finds `replicas.first_success` (20). Use it when the first server to reply might fail. The second finds `deadline.fetch` (26), which limits how long a request can take.
+
+Search runs locally and ignores case and Spanish vowel accents. A complete multiword phrase in `aliases` takes priority over partial matches in the original fields. For example, “call a C function” finds `cbridge` even though the letter C appears in other lessons.
+
+If the original fields yield no matches, `find` looks for whole words in those fields and the English and Spanish phrases. It skips common words such as “how” and “the”. It keeps unknown terms, so “first available mail server” will not suggest the replicas example. If a question yields no results, try a shorter concept.
+
+You can also combine terms from the package, function, task and concepts.
 
 ```sh
 blood run agents/check.blood -- find first success

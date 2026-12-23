@@ -1,5 +1,19 @@
 # Blood for Agents · Changelog
 
+## v0.2.0
+
+[Install BFA](agents/README.md#install-the-bfa-command) · [Instala BFA](agents/README.es.md#instala-el-comando-bfa)
+
+- Run `bfa` from any directory. Use `--help`, `--version` or `--lang es`. The Linux installer can download a private, checksum-verified copy of Blood 0.0.19 with permission. Apple Silicon users can install from source.
+- Search 40 lessons with 277 English and Spanish phrases. Try `bfa find "first successful response"` and `bfa lesson replicas`. The CLI shows the captured output and checks both guides.
+- Run `bfa doctor` to check tools and locked dependencies offline. Add `--json` for automation. Search and verification retain their v1 JSON and the original verifier remains available.
+- On Debian 13, Blood can reject a system header when linking lesson 37. BFA reports `native_link_failed`. See the [Linux notes](docs/linux.md).
+
+- Ejecuta `bfa` desde cualquier carpeta. Usa `--help`, `--version` o `--lang es`. El instalador de Linux puede descargar una copia privada de Blood 0.0.19 con tu permiso y comprobar su SHA-256. En Apple Silicon puedes instalar desde fuentes.
+- Busca entre 40 lecciones con 277 frases en español e inglés. Prueba `bfa --lang es find "primer servidor disponible"` y `bfa --lang es lesson replicas`. El CLI muestra la salida y comprueba ambas guías.
+- Usa `bfa --lang es doctor` para comprobar las herramientas y las dependencias sin conexión. Añade `--json` para automatizar el diagnóstico. La búsqueda y verificación conservan su JSON v1 y el verificador original sigue disponible.
+- En Debian 13, Blood puede rechazar una cabecera al enlazar la lección 37. BFA identifica el error como `native_link_failed`. Consulta las [notas para Linux](docs/linux.md).
+
 ## v0.1.0
 
 [English guide](agents/README.md) · [Guía en español](agents/README.es.md)

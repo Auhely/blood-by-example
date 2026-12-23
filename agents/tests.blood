@@ -177,3 +177,355 @@ test "invalid and empty test reports cannot pass verification" {
     let text = r#"{"ok":true,"executed":0,"passed":0,"failed":0,"refused":0,"skipped":0}"#
     assert (try test_report(test_output(0, text), mut item)).is_err()
 }
+
+test "a refused native link did not execute or fail a test" {
+    let item = describe(0, sample())
+    let text = r#"{"ok":false,"executed":0,"passed":0,"failed":0,"refused":1,"skipped":0,"refusals":[{"why":"[lower] rejected emit: cannot link native test (demo.test)"}]}"#
+    let result = try test_report(test_output(2, text), mut item)
+    let .Err(problem) = result else { assert false; return }
+    assert problem.code == "native_link_failed" && problem.failed_tests.is_empty()
+    let .Some(counts) = item.tests else { assert false; return }
+    assert counts.refused == 1 && counts.executed == 0 && counts.failed == 0
+    assert error_text("lesson", problem, Screen {}).contains("No tests ran")
+    assert error_text("lesson", problem, Screen { spanish: true }).contains("no pudo enlazar")
+}
+
+test "unrelated refusals and assertion failures keep their original classification" {
+    let item = describe(0, sample())
+    let text = r#"{"ok":false,"executed":0,"passed":0,"failed":0,"refused":1,"skipped":0,"refusals":[{"why":"other refusal"}]}"#
+    let result = try test_report(test_output(2, text), mut item)
+    let .Err(problem) = result else { assert false; return }
+    assert problem.code == "tests_failed"
+    assert !native_link_refused("not JSON")
+}
+
+test "the rejected system header omits private cache paths" {
+    let line = "refused external package `ui` (shell.c): `/usr/include/asm/errno.h` resolves outside package root `/home/tester/cache` (to `/usr/lib/linux/uapi/asm/errno.h`): errno 1"
+    assert rejected_header("error: native link failed\n$line\n") == "/usr/include/asm/errno.h -> /usr/lib/linux/uapi/asm/errno.h"
+    assert rejected_header(line.replace("/usr/lib/", "/home/tester/")).is_empty()
+    assert rejected_header("refused external package `ui`").is_empty()
+    assert rejected_header("some other failure").is_empty()
+}
+
+test "questions can use bilingual aliases without claiming a verification" {
+    let entry = sample()
+    entry.aliases = ["get first successful response", "buscar primer servidor disponible"]
+    let entries: Vec<Entry> = [entry]
+    for query in ["How do I get the first successful response?", "¿Cómo puedo buscar el PRIMER SERVIDOR disponible?"] {
+        let hits = search(entries, query)?
+        assert hits.len() == 1 && hits[0].package == "demo"
+        assert hits[0].verified.is_none() && hits[0].tests.is_none() && hits[0].output.is_none()
+    }
+}
+
+test "question matching keeps unknown words, negations and whole identifiers" {
+    let entry = sample()
+    entry.aliases = ["consultar existencias en memoria", "cancel request", "race_ok"]
+    let entries: Vec<Entry> = [entry]
+    assert search(entries, "¿Cómo consultar existencias?")?.len() == 1
+    for query in ["consultar existencias en postgres", "do not cancel request", "¿Cómo?", "race_o", "???"] {
+        assert search(entries, query)?.is_empty()
+    }
+}
+
+test "aliases preserve catalog order and return each lesson once" {
+    let first = sample()
+    first.aliases = ["esperar tareas", "esperar dos tareas"]
+    let second = sample()
+    second.package = "next"
+    second.aliases = ["esperar dos tareas"]
+    let hits = search([first, second], "esperar tareas")?
+    assert hits.len() == 2
+    assert hits[0].lesson == 1 && hits[1].lesson == 2
+}
+
+test "literal identifiers have priority over related vocabulary" {
+    let first = sample()
+    let second = sample()
+    second.package = "next"
+    second.function = "wave"
+    second.intent = "Wave to someone"
+    second.aliases = ["greet from the terminal"]
+    let hits = search([first, second], "greet")?
+    assert hits.len() == 1 && hits[0].package == "demo"
+}
+
+test "catalog questions cover both tracks" {
+    provide { std.sys.Host } {
+        let data = std.sys.Fs.read_text("index.json")?
+        let entries = std.json.decode<Catalog>(data)?.examples
+        for (query, expected) in [
+            ("¿Cómo puedo quitar duplicados?", "devices"),
+            ("primer servidor disponible", "replicas"),
+            ("How do I get the first successful response?", "replicas"),
+            ("cancelación", "deadline"),
+            ("How do I cancel a slow request?", "deadline"),
+            ("guardar datos en SQLite", "inventory"),
+        ] {
+            let hits = search(entries, query)?
+            assert hits.len() == 1 && hits[0].package == expected
+        }
+        assert search(entries, "primer servidor de correo disponible")?.is_empty()
+    }
+}
+
+test "older catalog entries work without aliases and blank phrases are rejected" {
+    let text = r#"{"package":"demo","intent":"Greet","intent_es":"Saludar","concepts":["str"],"source":"examples/demo/main.blood","function":"greet","cwd":".","verify":"blood test demo","run":"blood run demo.main"}"#
+    let entry = std.json.decode<Entry>(text)?
+    assert entry.aliases.is_empty()
+    validate(entry)?
+    entry.aliases = [" "]
+    assert (try validate(entry)).is_err()
+}
+
+test "every catalog phrase finds the lesson it describes" {
+    provide { std.sys.Host } {
+        let catalog = std.json.decode<Catalog>(std.sys.Fs.read_text("index.json")?)?
+        for entry in catalog.examples {
+            for phrase in entry.aliases {
+                let hits = search(catalog.examples, phrase)?
+                let found = false
+                for hit in hits {
+                    if hit.package == entry.package { found = true }
+                }
+                if !found { dbg(entry.package.clone()); dbg(phrase.clone()) }
+                assert found
+            }
+        }
+    }
+}
+
+test "a complete phrase resolves C without matching C++ or C sharp" {
+    provide { std.sys.Host } {
+        let data = std.sys.Fs.read_text("index.json")?
+        let entries = std.json.decode<Catalog>(data)?.examples
+        for query in ["call a C function", "¿LLAMAR  A  UNA FUNCIÓN de C?", "call C from Blood"] {
+            let hits = search(entries, query)?
+            assert hits.len() == 1 && hits[0].package == "cbridge"
+        }
+        let wasm = search(entries, "Call a Blood function from WebAssembly")?
+        assert wasm.len() == 1 && wasm[0].package == "wasmcalc"
+        assert search(entries, "call a C++ function")?.is_empty()
+        assert search(entries, "call a C# function")?.is_empty()
+    }
+}
+
+test "opening BFA shows bilingual help without running the catalog" {
+    assert info_command([]) == "help"
+    for flag in ["-h", "--help", "help"] { assert info_command([flag.clone()]) == "help" }
+    for flag in ["-V", "--version", "version"] { assert info_command([flag.clone()]) == "version" }
+    assert info_command(["find", "help"]).is_empty()
+    assert info_command(["--version", "extra"]).is_empty()
+    let text = help_text(Screen {})
+    assert text.contains("Blood for Agents") && text.contains("Auhely Labs")
+    let spanish = help_text(Screen { spanish: true })
+    assert text.contains("Search") && !text.contains("Buscar")
+    assert spanish.contains("Buscar") && !spanish.contains("Search")
+    assert spanish.contains("./bfa --lang es lesson replicas")
+    assert text.contains("./bfa lesson replicas --json")
+    assert !text.contains("\x1b") && help_text(Screen { color: true }).contains("\x1b[0m")
+}
+
+test "version distinguishes the CLI from the catalog and counts live aliases" {
+    let entry = sample()
+    entry.aliases = ["hi", "hola"]
+    let info = stats(Catalog { schema_version: 1, blood_version: "9.8.7", examples: [entry] })
+    assert info.lessons == 1 && info.phrases == 2
+    let text = version_text(Screen {}, .Some(info))
+    assert text.contains(BFA_VERSION) && text.contains("Blood 9.8.7")
+    assert !version_text(Screen {}, .None).contains("9.8.7")
+}
+
+test "search offers a next command without claiming verification" {
+    let text = search_text([describe(0, sample())], Screen {})
+    let spanish = search_text([describe(0, sample())], Screen { spanish: true })
+    assert text.contains("01  demo.greet") && text.contains("Greet someone") && !text.contains("Saludar")
+    assert spanish.contains("Saludar") && spanish.contains("./bfa --lang es lesson demo")
+    assert text.contains("./bfa lesson demo") && !text.contains("Verified")
+    let empty = search_text([], Screen {})
+    assert empty.contains("No matches") && !empty.contains("./bfa lesson")
+    assert search_text([], Screen { spanish: true }).contains("Sin resultados")
+}
+
+test "verification reports actual totals across packages" {
+    let item = describe(0, sample())
+    item.verified = .Some(true)
+    item.tests = .Some(TestReport { executed: 3, passed: 3, failed: 0, skipped: 0, refused: 0, ok: true })
+    let response = Response { command: "all", ok: true, results: [item.clone(), item], blood_version: .Some("9.8.7") }
+    let text = verified_text(response, Screen {})
+    assert text.contains("6/6") && text.contains("EN + ES") && text.contains("9.8.7")
+    assert !text.contains("OUTPUT")
+}
+
+test "BFA usage errors point to local commands and retain failure names" {
+    let usage = Invalid { code: "usage", message: "legacy" }
+    assert error_text("find", usage, Screen {}).contains("./bfa find race_ok")
+    assert error_text("lesson", usage, Screen {}).contains("./bfa lesson 20")
+    let failed = Invalid { code: "tests_failed", message: "demo", failed_tests: ["case A"] }
+    let text = error_text("lesson", failed, Screen {})
+    assert text.contains("tests_failed") && text.contains("case A")
+    let missing = Invalid { code: "io", message: "I/O error: blood" }
+    assert error_text("lesson", missing, Screen {}).contains("blood --version")
+}
+
+test "language selects the interface without rewriting the query" {
+    let first = options(["--lang", "es", "find", "race_ok"])
+    let last = options(["find", "race_ok", "--lang", "es"])
+    assert first.spanish && last.spanish && !first.invalid_language && !last.invalid_language
+    assert first.args == last.args && first.args == ["find", "race_ok"]
+    assert !options(["--lang", "en"]).spanish && !options([]).spanish
+    assert options(["--lang=es"]).spanish
+    assert options(["find", "es"]).args == ["find", "es"]
+}
+
+test "invalid, missing and repeated language values fail before verification" {
+    assert options(["--lang"]).invalid_language
+    assert options(["--lang=", "all"]).invalid_language
+    assert options(["lesson", "20", "--lang", "fr"]).invalid_language
+    assert options(["--lang", "es", "all", "--lang=en"]).invalid_language
+}
+
+test "the terminal mark is limited to help and version" {
+    let ui = Screen { art: true, color: true, truecolor: true }
+    let help = help_text(ui)
+    let top = "\x1b[48;2;255;112;91m        \x1b[0m"
+    assert help.contains(top) && help.contains("\x1b[38;2;255;112;91mfind\x1b[0m")
+    assert version_text(ui, .None).contains(top)
+    assert !help_text(Screen {}).contains("▄██████▄")
+    assert !version_text(Screen {}, .None).contains("▄██████▄")
+    assert !search_text([describe(0, sample())], ui).contains("\x1b[48;")
+    let plain = help_text(Screen { art: true })
+    assert plain.contains("▄██████▄") && !plain.contains("\x1b")
+}
+
+test "lesson summaries show the captured output and localize only the interface" {
+    let item = describe(0, sample())
+    item.verified = .Some(true)
+    item.tests = .Some(TestReport { executed: 2, passed: 2, failed: 0, skipped: 0, refused: 0, ok: true })
+    item.output = .Some("hello\n  world\n")
+    let response = Response { command: "lesson", ok: true, results: [item], blood_version: .Some("1.2.3") }
+    let en = verified_text(response, Screen {})
+    let es = verified_text(response, Screen { spanish: true })
+    assert en.contains("OUTPUT\n  hello\n    world\n") && en.contains("Verified with Blood 1.2.3")
+    assert es.contains("SALIDA\n  hello\n    world\n") && es.contains("Verificado con Blood 1.2.3")
+    assert es.contains("2/2") && es.contains("Guías verificadas") && !es.contains("\x1b")
+    let styled = verified_text(response, Screen { color: true, art: true })
+    assert !styled.contains("\x1b[101m") && styled.contains("\x1b[32m✓") && styled.contains("\x1b[37mOUTPUT")
+}
+
+test "the Auhely mark paints solid cells and resets before adjacent text" {
+    let ui = Screen { art: true, color: true, indexed: true }
+    assert ui.band("▄██▄") == "\x1b[48;5;203m    \x1b[0m"
+    assert identity(ui).contains("\x1b[0m        \x1b[1;91mBFA")
+    let basic = Screen { art: true, color: true }
+    assert basic.band("██") == "\x1b[101m  \x1b[0m"
+    assert !identity(basic).contains("█")
+    assert identity(Screen { art: true }).contains("▄██████▄")
+}
+
+test "color depth selects readable metadata and coral commands" {
+    let rgb = Screen { art: true, color: true, truecolor: true }
+    let indexed = Screen { art: true, color: true, indexed: true }
+    assert rgb.gray("path") == "\x1b[38;2;175;175;175mpath\x1b[0m"
+    assert indexed.gray("path") == "\x1b[38;5;145mpath\x1b[0m"
+    assert help_text(indexed).contains("\x1b[38;5;203mlesson\x1b[0m <id>")
+    assert !help_text(indexed).contains("\x1b[90m")
+    assert banner(indexed).starts_with("\n") && !banner(Screen {}).starts_with("\n")
+}
+
+test "both languages share the same text-only Auhely credit" {
+    let footer = "\n  Built with Blood · Auhely Labs\n  github.com/Auhely/blood-by-example\n"
+    for ui in [Screen {}, Screen { spanish: true }] {
+        assert signature(ui) == footer
+        assert !help_text(ui).contains("Built with Blood")
+        assert !version_text(ui, .None).contains("Built with Blood")
+    }
+}
+
+test "dynamic program output cannot set the terminal color" {
+    let plain = printable("á\t1\n\x1b[31mred\x1b[0m")
+    assert plain.starts_with("á\t1\n") && plain.contains("red") && !plain.contains("\x1b")
+}
+
+test "the installed CLI suggests commands usable outside a checkout" {
+    for spanish in [false, true] {
+        let ui = Screen { installed: true, spanish }
+        let help = help_text(ui)
+        assert help.contains("  bfa [--lang") && !help.contains("./bfa")
+        let hit = search_text([describe(0, sample())], ui)
+        assert hit.contains(ui.say("→ bfa lesson demo", "→ bfa --lang es lesson demo"))
+        let usage = error_text("find", Invalid { code: "usage", message: "" }, ui)
+        assert !usage.contains("./bfa") && usage.contains("bfa")
+    }
+    assert help_text(Screen {}).contains("./bfa [--lang")
+}
+
+test "installed inputs resolve inside the selected build and keep JSON paths relative" {
+    let lib = Library { root: "/a home/build-42" }
+    let lesson = describe(0, sample())
+    assert lib.path(lesson.source) == "/a home/build-42/examples/demo/main.blood"
+    assert lib.path("blood") == "/a home/build-42/blood"
+    assert lesson.source == "examples/demo/main.blood"
+    assert Library {}.path("blood") == "blood"
+}
+
+test "doctor identifies exact releases and never echoes tool diagnostics" {
+    let ui = Screen {}
+    assert blood_check("blood 0.0.19 (#demo)", "0.0.19", ui).status == "pass"
+    assert blood_check("blood 0.0.190", "0.0.19", ui).status == "fail"
+    assert blood_check("not blood 0.0.19", "0.0.19", ui).status == "fail"
+    assert blood_check("blood 0.0.19\x1b[91m", "0.0.19", ui).status == "fail"
+    assert version_token("Apple clang version 21.0.0 (clang-2100)\nTarget: arm64", "clang version ") == "21.0.0"
+    assert version_token("git version 2.54.0 (Apple Git-157)", "git version ") == "2.54.0"
+    assert version_token("git version /home/private", "git version ").is_empty()
+}
+
+test "doctor checks the installer platform matrix and minimum macOS version" {
+    let ui = Screen {}
+    assert system_check(.MacOs, .Some(.Aarch64), "macOS 15.0", ui).status == "pass"
+    assert system_check(.MacOs, .Some(.Aarch64), "macOS 14.5", ui).status == "fail"
+    assert system_check(.MacOs, .Some(.X86_64), "macOS 15.0", ui).status == "fail"
+    assert system_check(.Linux, .Some(.Aarch64), "Ubuntu", ui).status == "pass"
+    assert system_check(.Linux, .Some(.X86_64), "Debian", ui).status == "pass"
+    assert system_check(.Linux, .None, "Linux", ui).status == "fail"
+}
+
+test "doctor warnings are actionable and do not claim a verified lesson" {
+    let ui = Screen { spanish: true, installed: true }
+    let report = Diagnosis {}
+    report.add(Check { id: "desktop", status: "warn", detail: "asm/errno.h", hint: "bfa --lang es lesson desktop" })
+    assert report.ok
+    let text = doctor_text(report, ui)
+    assert text.contains("Revisa los avisos") && text.contains("bfa --lang es lesson desktop")
+    assert !text.contains("Listo") && !text.contains("Verificado")
+    report.add(blood_check("", "0.0.19", ui))
+    report.add(Check { id: "dependencies", status: "skip", detail: "Blood" })
+    assert !report.ok
+    let error = doctor_text(report, ui)
+    assert error.contains("instalador") && error.contains("→ bfa --lang es doctor")
+    assert !error.contains("./bfa") && !error.contains("\x1b")
+}
+
+test "doctor reports failed lock names separately from the translated text" {
+    let ui = Screen {}
+    let locks = LockReport { total: 2, verified: 1, failed: ["inventory"] }
+    let report = Diagnosis { dependencies: .Some(locks.clone()) }
+    report.add(dependency_check(locks, ui))
+    assert !report.ok
+    let text = doctor_text(report, ui)
+    assert text.contains("1/2 offline") && text.contains("inventory") && text.contains("blood pkg fetch")
+    let raw = std.json.encode(report)
+    assert raw.contains("\"failed\":[\"inventory\"]") && raw.contains("\"command\":\"doctor\"")
+    assert dependency_check(LockReport { total: 0, verified: 0, failed: [] }, ui).status == "fail"
+}
+
+test "doctor is discoverable in both languages with an offline next step" {
+    assert help_text(Screen {}).contains("Check tools and dependencies offline")
+    assert help_text(Screen { spanish: true }).contains("Revisar herramientas y dependencias sin conexión")
+    let ui = Screen { spanish: true, color: true }
+    let report = Diagnosis {}
+    report.add(dependency_check(LockReport { total: 6, verified: 6, failed: [] }, ui))
+    let text = doctor_text(report, ui)
+    assert text.contains("6/6 sin conexión") && text.contains("./bfa --lang es all")
+    assert text.contains("\x1b[32m") && !text.contains("████")
+}

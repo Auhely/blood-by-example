@@ -1,1 +1,1 @@
-Package { name: "verifier", entry: "verifier.main" }
+Package { name: "verifier", entry: "verifier.bfa.main" }

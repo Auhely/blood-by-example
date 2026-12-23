@@ -1,5 +1,13 @@
 namespace verifier
 
+// An empty root keeps the original verifier relative to the checkout.
+// The installed CLI resolves files and the compiler beside its binary.
+struct Library { root: str = "" }
+
+fn Library.path(lib: Library, name: str) -> str {
+    if lib.root.is_empty() { name.clone() } else { std.path.join(lib.root, name) }
+}
+
 @derive(std.Json)
 struct Entry {
     package: str,
@@ -11,6 +19,8 @@ struct Entry {
     cwd: str,
     verify: str,
     run: str,
+    aliases: Vec<str> = [],
+    locked: bool = false,
 }
 
 @derive(std.Json)
@@ -48,6 +58,21 @@ struct Choice { name: str, observation: Observation }
 
 @derive(std.Json)
 struct TestDetails { choices: Vec<Choice> }
+
+@derive(std.Json)
+struct Refusal { why: str }
+
+@derive(std.Json)
+struct Refusals { refusals: Vec<Refusal> }
+
+fn native_link_refused(text: str) -> bool {
+    let data: Option<Refusals> = try std.json.decode<Refusals>(text)
+    let .Some(details) = data else { return false }
+    for refusal in details.refusals {
+        if refusal.why.starts_with("[lower] rejected emit: cannot link native test") { return true }
+    }
+    false
+}
 
 fn failed_tests(text: str) -> Vec<str> {
     let names: Vec<str> = Vec.new()
@@ -121,13 +146,16 @@ fn validate(entry: Entry) fails { Invalid } {
     require(entry.source == "$dir/main.blood" && entry.cwd == cwd, "$name: invalid source or cwd")?
     require(!entry.intent.trim().is_empty() && !entry.intent_es.trim().is_empty()
         && !entry.concepts.is_empty(), "$name: missing task metadata")?
+    for phrase in entry.aliases {
+        require(!phrase.trim().is_empty(), "$name: empty search phrase")?
+    }
     require(identifier(entry.function), "$name: invalid function name")?
     require(entry.verify == "blood test $name" && entry.run == "blood run $name.main",
         "$name: invalid test or run command")?
 }
 
 // Check both tracks before starting any package, even for a filtered run.
-fn check_catalog(catalog: Catalog) needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+fn Library.check_catalog(lib: Library, catalog: Catalog) needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
     require(catalog.schema_version == 1, "Unsupported catalog schema")?
     let names: Set<str> = Set.new()
     let paths: Set<str> = Set.new()
@@ -137,10 +165,10 @@ fn check_catalog(catalog: Catalog) needs { std.sys.Fs } fails { std.sys.IoError,
         require(paths.insert(entry.source.clone()), "Duplicate source: ${entry.source}")?
     }
     for group in ["examples", "advanced"] {
-        for child in std.sys.Fs.list(group)? {
+        for child in std.sys.Fs.list(lib.path(group))? {
             if child.kind != .Dir { continue }
             let file = "$group/${child.name}/main.blood"
-            if std.sys.Fs.exists(file)? {
+            if std.sys.Fs.exists(lib.path(file))? {
                 require(paths.remove(file), "Missing catalog entry: $file")?
             }
         }
@@ -176,10 +204,10 @@ fn check_guide(path: str, guide: str, entry: Entry, output: str) fails { Invalid
 }
 
 // Pass a fixed executable and individual arguments, never a command from JSON.
-fn invoke(cwd: str, args: Vec<str>) -> std.sys.Output needs { std.sys.Process, std.sys.Env }
+fn Library.invoke(lib: Library, cwd: str, args: Vec<str>) -> std.sys.Output needs { std.sys.Process, std.sys.Env }
     fails { std.sys.IoError } {
-    let cmd = std.sys.command("blood")
-    cmd.cwd = cwd.clone()
+    let cmd = std.sys.command(lib.path("blood"))
+    cmd.cwd = lib.path(cwd)
     cmd.args = args.clone()
     let env: Vec<str> = Vec.new()
     for (key, value) in std.sys.Env.vars() {
@@ -190,9 +218,9 @@ fn invoke(cwd: str, args: Vec<str>) -> std.sys.Output needs { std.sys.Process, s
     std.sys.Process.run_status(cmd)?
 }
 
-fn blood(cwd: str, args: Vec<str>) -> str needs { std.sys.Process, std.sys.Env }
+fn Library.blood(lib: Library, cwd: str, args: Vec<str>) -> str needs { std.sys.Process, std.sys.Env }
     fails { std.sys.IoError, Invalid } {
-    let result = invoke(cwd, args)?
+    let result = lib.invoke(cwd, args)?
     if !(result.status is .Code { code: 0 }) {
         let command = std.text.join(args, " ")
         fail Invalid { code: "command_failed",
@@ -210,35 +238,74 @@ fn test_report(result: std.sys.Output, mut item: Lesson) fails { Invalid } {
         && report.executed > 0 && report.passed == report.executed
     item.tests = .Some(report)
     if !passed || !(result.status is .Code { code: 0 }) {
+        if report.refused > 0 && report.executed == 0 && report.failed == 0 && native_link_refused(result.stdout) {
+            fail Invalid { code: "native_link_failed",
+                message: "${item.cwd}: Blood could not link the native test for ${item.package}" }
+        }
         fail Invalid { code: "tests_failed", message: "Check blood test ${item.package} in ${item.cwd}",
             failed_tests: failed_tests(result.stdout) }
     }
 }
 
-fn verify(entry: Entry, json: bool, mut item: Lesson) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+// Blood 0.0.19 omits the rejected header from the JSON test report. A
+// build can expose it without running the lesson. Never include the local
+// cache path or assume a particular distribution from the lesson name.
+fn rejected_header(log: str) -> str {
+    for line in log.lines() {
+        if !line.starts_with("refused external package ") { continue }
+        let fields = line.split("`")
+        if fields.len() >= 9 && fields[4] == " resolves outside package root " && fields[6] == " (to "
+            && fields[3].starts_with("/usr/include/") && fields[7].starts_with("/usr/") {
+            return "${fields[3]} -> ${fields[7]}"
+        }
+    }
+    ""
+}
+
+fn Library.link_detail(lib: Library, cwd: str) -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
+    let tmp = "${std.sys.temp_dir()}/bfa-link-${std.sys.Process.pid()}"
+    if !tmp.starts_with("/") { return "" }
+    std.sys.Fs.create_dir_mode(tmp, 0o700)?
+    defer { std.sys.Fs.remove_tree(tmp) ?? () }
+    let result = lib.invoke(cwd, ["build", "--dev", "-o", "$tmp/probe"])?
+    if result.status is .Code { code: 0 } { return "" }
+    rejected_header("${result.stderr}\n${result.stdout}")
+}
+
+fn Library.verify(lib: Library, entry: Entry, json: bool, mut item: Lesson) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, Invalid } {
     let name = entry.package
     let dir = "${section(entry)}/$name"
     let cwd = entry.cwd
     item.verified = .Some(false)
     if !json { std.sys.Stdio.write_out("Checking $dir\n")? }
-    if std.sys.Fs.exists("$dir/package.lock")? {
-        blood(cwd, ["pkg", "fetch", "--frozen"])?
+    if std.sys.Fs.exists(lib.path("$dir/package.lock"))? {
+        lib.blood(cwd, ["pkg", "fetch", "--frozen"])?
     }
-    let signatures = blood(cwd, ["map", "--sig", "$name.*"])?
+    let signatures = lib.blood(cwd, ["map", "--sig", "$name.*"])?
     if !has_function(signatures, name, entry.function) {
         fail Invalid { code: "unknown_function", message: "$dir: unknown function ${entry.function}" }
     }
     if json {
-        test_report(invoke(cwd, ["test", "--json", name.clone()])?, mut item)?
+        let result = lib.invoke(cwd, ["test", "--json", name.clone()])?
+        try { test_report(result, mut item)? } catch {
+            Invalid { code, message, failed_tests } => {
+                if code == "native_link_failed" && std.os.linux() {
+                    let detail = lib.link_detail(cwd) ?? ""
+                    if !detail.is_empty() { message.push("\nRejected header: $detail") }
+                }
+                fail Invalid { code, message, failed_tests }
+            },
+        }
     } else {
-        blood(cwd, ["test", name.clone()])?
+        lib.blood(cwd, ["test", name.clone()])?
     }
-    let output = blood(cwd, ["run", "$name.main"])?
+    let output = lib.blood(cwd, ["run", "$name.main"])?
     if json { item.output = .Some(output.clone()) }
     for file in ["README.md", "README.es.md"] {
         let path = "$dir/$file"
-        let guide = std.sys.Fs.read_text(path)?
+        let guide = std.sys.Fs.read_text(lib.path(path))?
         try { check_guide(path, guide, entry, output)? } catch {
             Invalid { message, .. } => fail Invalid { code: "guide_mismatch", message },
         }
@@ -267,17 +334,65 @@ fn fold(text: str) -> str {
         .replace("ó", "o").replace("ú", "u").replace("ü", "u")
 }
 
-fn matches(entry: Entry, words: Vec<str>) -> bool {
+fn metadata(entry: Entry) -> str {
     let concepts = std.text.join(entry.concepts, " ")
-    let text = fold("${entry.package}.${entry.function} ${entry.intent} ${entry.intent_es} $concepts")
+    "${entry.package}.${entry.function} ${entry.intent} ${entry.intent_es} $concepts"
+}
+
+fn matches(entry: Entry, words: Vec<str>) -> bool {
+    let text = fold(metadata(entry))
     for word in words {
         if !text.contains(word) { return false }
     }
     true
 }
 
+// For questions, keep identifiers intact and compare whole words.
+// Never discard a term just because it is absent from the catalog.
+fn tokens(text: str) -> Vec<str> {
+    let cleaned = ""
+    for c in text.chars() {
+        if std.text.is_alphanumeric(c) || c == '_' || c == '+' || c == '#' {
+            std.text.push_char(mut cleaned, c)
+        } else { cleaned.push(" ") }
+    }
+    std.text.split_whitespace(cleaned)
+}
+
+fn question_terms(query: str) -> Vec<str> {
+    let fillers: Vec<str> = [
+        "a", "an", "the", "in", "of", "for", "to", "do", "i", "how", "can", "my", "with",
+        "el", "la", "los", "las", "un", "una", "de", "del", "al", "en", "con", "para",
+        "como", "puedo", "mi", "se", "que", "quiero",
+    ]
+    let terms: Vec<str> = Vec.new()
+    for word in move tokens(query) {
+        if !fillers.contains(word) { terms.push(move word) }
+    }
+    terms
+}
+
+fn matches_question(entry: Entry, terms: Vec<str>) -> bool {
+    let aliases = std.text.join(entry.aliases, " ")
+    let vocabulary = tokens(fold("${metadata(entry)} $aliases"))
+    for term in terms {
+        if !vocabulary.contains(term) { return false }
+    }
+    true
+}
+
+// Prefer a complete, explicitly listed phrase to arbitrary substrings.
+// Keep the original rules for single tokens and partial technical terms.
+fn exact_phrase(entry: Entry, query: str) -> bool {
+    for phrase in entry.aliases {
+        if fold(phrase) == query { return true }
+    }
+    false
+}
+
 fn search(entries: Vec<Entry>, query: str) -> Vec<Lesson> fails { Invalid } {
-    let words = std.text.split_whitespace(fold(query))
+    let normalized = fold(query)
+    let words = std.text.split_whitespace(normalized)
     if words.is_empty() {
         fail Invalid { code: "usage", message: "Enter search terms / Escribe qué quieres buscar" }
     }
@@ -285,6 +400,24 @@ fn search(entries: Vec<Entry>, query: str) -> Vec<Lesson> fails { Invalid } {
     for i in 0..entries.len() {
         let entry = entries[i]
         if matches(entry, words) { hits.push(describe(i, entry)) }
+    }
+    if !hits.is_empty() {
+        // A listed phrase can disambiguate partial matches like the letter C
+        // inside "call". Keep partial lookups if no full phrase matches.
+        let phrase = std.text.join(tokens(normalized), " ")
+        if phrase.contains(" ") {
+            let exact: Vec<Lesson> = Vec.new()
+            for i in 0..entries.len() {
+                if exact_phrase(entries[i], phrase) { exact.push(describe(i, entries[i])) }
+            }
+            if !exact.is_empty() { return exact }
+        }
+        return hits
+    }
+    let terms = question_terms(normalized)
+    if terms.is_empty() { return hits }
+    for i in 0..entries.len() {
+        if matches_question(entries[i], terms) { hits.push(describe(i, entries[i])) }
     }
     hits
 }
@@ -303,19 +436,19 @@ fn format_hits(hits: Vec<Lesson>) -> str {
     result
 }
 
-fn load_catalog() -> Catalog needs { std.sys.Fs }
+fn Library.load_catalog(lib: Library) -> Catalog needs { std.sys.Fs }
     fails { std.sys.IoError, std.Malformed, Invalid } {
-    let text = std.sys.Fs.read_text("agents/index.json")?
+    let text = std.sys.Fs.read_text(lib.path("agents/index.json"))?
     let catalog = try { std.json.decode<Catalog>(text)? } catch {
         std.json.Bad { at, expected, .. } => {
             fail Invalid { message: "agents/index.json at byte $at: expected $expected" }
         },
     }
-    check_catalog(catalog)?
+    lib.check_catalog(catalog)?
     catalog
 }
 
-fn execute(args: Vec<str>, json: bool, mut response: Response)
+fn Library.execute(lib: Library, args: Vec<str>, json: bool, mut response: Response)
     needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, Invalid } {
     let mode = response.command.clone()
@@ -328,7 +461,7 @@ fn execute(args: Vec<str>, json: bool, mut response: Response)
     let valid = (track && args.len() <= 1) || (mode == "find" && args.len() > 1)
         || (mode == "lesson" && args.len() == 2)
     if !valid || args.contains("--json") { fail Invalid { code: "usage", message: usage } }
-    let catalog = load_catalog()?
+    let catalog = lib.load_catalog()?
     let version = catalog.blood_version
     response.blood_version = .Some(version.clone())
     if mode == "find" {
@@ -339,7 +472,7 @@ fn execute(args: Vec<str>, json: bool, mut response: Response)
     }
     let first = if mode == "lesson" { lesson_index(catalog.examples, args[1])? } else { 0u64 }
     let end = if mode == "lesson" { first + 1 } else { catalog.examples.len() }
-    let installed = blood(".", ["--version"])?
+    let installed = lib.blood(".", ["--version"])?
     let fields = installed.trim().split(" ")
     if fields.len() < 2 || fields[0] != "blood" || fields[1] != version {
         fail Invalid { code: "version_mismatch", message: "Expected Blood $version, got $installed" }
@@ -349,7 +482,7 @@ fn execute(args: Vec<str>, json: bool, mut response: Response)
         if track && mode != "all" && section(entry) != mode { continue }
         let index = response.results.len()
         response.results.push(describe(i, entry))
-        verify(entry, json, mut response.results[index])?
+        lib.verify(entry, json, mut response.results[index])?
     }
     let count = response.results.len()
     require(count > 0, "No packages selected")?
@@ -369,11 +502,19 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.St
     let mode = if args.is_empty() { "all" } else { args[0].clone() }
     let response = Response { command: mode, results: Vec.new() }
     if !json {
-        execute(args, false, mut response)?
+        Library {}.execute(args, false, mut response)?
         return 0
     }
+    Library {}.collect(args, mut response)
+    std.sys.Stdio.write_out("${std.json.encode(response)}\n")?
+    if response.ok { 0 } else { 1 }
+}
+
+// Both entry points use the same report and error mapping.
+fn Library.collect(lib: Library, args: Vec<str>, mut response: Response)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } {
     try {
-        execute(args, true, mut response)?
+        lib.execute(args, true, mut response)?
         response.ok = true
     } catch {
         Invalid { code, message, failed_tests } => {
@@ -386,6 +527,4 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.St
             response.error = .Some(Invalid { code: "encoding", message: "Invalid UTF-8 at byte $at" })
         },
     }
-    std.sys.Stdio.write_out("${std.json.encode(response)}\n")?
-    if response.ok { 0 } else { 1 }
 }

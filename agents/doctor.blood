@@ -1,0 +1,261 @@
+namespace verifier
+
+@derive(std.Json)
+struct Check {
+    id: str,
+    status: str = "pass",
+    detail: str,
+    hint: str = "",
+}
+
+@derive(std.Json)
+struct LockReport {
+    total: u64,
+    verified: u64,
+    failed: Vec<str>,
+}
+
+@derive(std.Json)
+struct Diagnosis {
+    schema_version: u64 = 1,
+    command: str = "doctor",
+    bfa_version: str = BFA_VERSION,
+    ok: bool = true,
+    checks: Vec<Check> = [],
+    dependencies: Option<LockReport> = .None,
+}
+
+fn Diagnosis.add(mut report: Diagnosis, check: Check) {
+    if check.status == "fail" { report.ok = false }
+    report.checks.push(check.clone())
+}
+
+// Bound each probe and keep its diagnostics out of stdout.
+fn probe(program: str, args: Vec<str>, cwd: str) -> str needs { std.sys.Process } {
+    let cmd = std.sys.command(program)
+    cmd.args = args.clone()
+    cmd.cwd = cwd.clone()
+    cmd.timeout_ns = 10000000000
+    let result: Option<std.sys.Output> = try std.sys.Process.run_status(cmd)
+    let .Some(output) = result else { return "" }
+    if !(output.status is .Code { code: 0 }) { return "" }
+    output.stdout.trim().clone()
+}
+
+fn version_token(output: str, prefix: str) -> str {
+    let first = output.split("\n")[0]
+    let fields = first.split(prefix)
+    if fields.len() < 2 { return "" }
+    let token = fields[1].split(" ")[0]
+    if token.is_empty() || token.len() > 32 || token.starts_with(".") || token.ends_with(".")
+        || token.contains("..") { return "" }
+    for i in 0..token.len() {
+        if !std.text.is_ascii_digit(token.byte(i)) && token.byte(i) != ".".byte(0) { return "" }
+    }
+    token.clone()
+}
+
+fn system_check(os: std.os.Os, arch: Option<std.os.CpuArch>, name: str, ui: Screen) -> Check {
+    let arm = arch is .Some(.Aarch64)
+    let x86 = arch is .Some(.X86_64)
+    let cpu = if arm { "arm64" } else if x86 { "amd64" } else { "?" }
+    let detail = "$name · $cpu"
+    if os == .MacOs && arm {
+        let version = version_token(name, "macOS ")
+        if (std.num.parse_u64(version.split(".")[0]) ?? 0u64) < 15 {
+            return Check { id: "system", status: if version.is_empty() { "warn" } else { "fail" }, detail,
+                hint: ui.say("Check for macOS 15 or newer.", "Comprueba que usas macOS 15 o posterior.") }
+        }
+    }
+    if (os == .MacOs && arm) || (os == .Linux && (arm || x86)) {
+        return Check { id: "system", detail }
+    }
+    Check { id: "system", status: "fail", detail,
+        hint: ui.say("Use macOS arm64 or Linux arm64/amd64.", "Usa macOS arm64 o Linux arm64/amd64.") }
+}
+
+fn system_name() -> str needs { std.sys.Process, std.sys.Fs } {
+    if std.os.target() == .MacOs {
+        let version = probe("/usr/bin/sw_vers", ["-productVersion"], ".")
+        return "macOS $version"
+    }
+    if !std.os.linux() { return "?" }
+    let release = std.sys.Fs.read_text("/etc/os-release") ?? ""
+    for line in release.lines() {
+        if line.starts_with("PRETTY_NAME=") {
+            return printable((std.text.strip_prefix(line, "PRETTY_NAME=") ?? "").replace("\"", ""))
+        }
+    }
+    "Linux"
+}
+
+fn external_header(arch: Option<std.os.CpuArch>) -> bool needs { std.sys.Fs } {
+    let triple = if arch is .Some(.Aarch64) { "aarch64" } else { "x86_64" }
+    let header = std.sys.Fs.resolve("/usr/include/$triple-linux-gnu/asm/errno.h") ?? ""
+    header.starts_with("/usr/lib/linux/uapi/")
+}
+
+fn tool_check(tool: str, ui: Screen) -> Check needs { std.sys.Process } {
+    let clang = tool == "clang"
+    let output = probe(tool, ["--version"], ".")
+    let version = version_token(output, "$tool version ")
+    if version.is_empty() {
+        let hint = if clang && std.os.target() == .MacOs { "xcode-select --install" }
+            else if clang { ui.say("Add Clang 19 to PATH.", "Añade Clang 19 al PATH.") }
+            else { ui.say("Add Git to PATH to fetch packages.", "Añade Git al PATH para descargar paquetes.") }
+        return Check { id: tool.clone(), status: if clang { "fail" } else { "warn" },
+            detail: ui.say("Unavailable", "No disponible"), hint }
+    }
+    let major = std.num.parse_u64(version.split(".")[0]) ?? 0u64
+    if clang && std.os.linux() && major < 19 {
+        return Check { id: "clang", status: if major < 16 { "fail" } else { "warn" }, detail: version,
+            hint: ui.say("Use Clang 19 or newer for desktop.", "Usa Clang 19 o posterior para desktop.") }
+    }
+    Check { id: tool.clone(), detail: version }
+}
+
+fn blood_check(output: str, target: str, ui: Screen) -> Check {
+    let version = version_token(output, "blood ")
+    if !output.starts_with("blood ") || version.is_empty() {
+        return Check { id: "blood", status: "fail", detail: ui.say("Unavailable", "No disponible"),
+            hint: if ui.installed { ui.say("Run the BFA installer again.", "Vuelve a ejecutar el instalador de BFA.") }
+                else { ui.say("Check PATH and run blood --version.", "Revisa el PATH y ejecuta blood --version.") } }
+    }
+    if !target.is_empty() && version != target {
+        return Check { id: "blood", status: "fail", detail: version,
+            hint: ui.say("BFA needs Blood $target.", "BFA necesita Blood $target.") }
+    }
+    Check { id: "blood", detail: version }
+}
+
+// Use one private directory per invocation. Only the manifest and lockfile
+// are needed by pkg fetch. Blood can write its receipts inside this copy.
+fn verify_locks(lib: Library, catalog: Catalog) -> LockReport
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { std.sys.IoError } {
+    let tmp = "${std.sys.temp_dir()}/bfa-doctor-${std.sys.Process.pid()}"
+    std.sys.Fs.create_dir_mode(tmp, 0o700)?
+    defer { std.sys.Fs.remove_tree(tmp) ?? () }
+    let count = 0u64
+    let failed: Vec<str> = Vec.new()
+    for entry in catalog.examples {
+        let dir = "${section(entry)}/${entry.package}"
+        if !entry.locked && !std.sys.Fs.exists(lib.path("$dir/package.lock"))? { continue }
+        count += 1
+        let valid = check_lock(lib, dir, "$tmp/${entry.package}") ?? false
+        if !valid { failed.push(entry.package.clone()) }
+    }
+    LockReport { total: count, verified: count - failed.len(), failed }
+}
+
+fn dependency_check(locks: LockReport, ui: Screen) -> Check {
+    let count = "${locks.verified}/${locks.total}"
+    let detail = ui.say("$count offline", "$count sin conexión")
+    if locks.failed.is_empty() && locks.total > 0 { return Check { id: "dependencies", detail } }
+    let hint = if ui.installed {
+        ui.say("Run the BFA installer again to prepare the cache.", "Repite la instalación de BFA para preparar la caché.")
+    } else {
+        ui.say("Check package.lock and run blood pkg fetch in each listed lesson.",
+            "Revisa package.lock y ejecuta blood pkg fetch en cada lección indicada.")
+    }
+    Check { id: "dependencies", status: "fail", detail, hint }
+}
+
+fn check_lock(lib: Library, dir: str, dest: str) -> bool
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    std.sys.Fs.create_dir_mode(dest, 0o700)?
+    let lock = std.sys.Fs.read(lib.path("$dir/package.lock"))?
+    let manifest = std.sys.Fs.read(lib.path("$dir/package.blood"))?
+    std.sys.Fs.write("$dest/package.blood", manifest)?
+    std.sys.Fs.write("$dest/package.lock", lock)?
+    let cmd = std.sys.command(lib.path("blood"))
+    cmd.args = ["pkg", "fetch", "--frozen", "--offline"]
+    cmd.cwd = dest.clone()
+    cmd.timeout_ns = 10000000000
+    let result = std.sys.Process.run_status(cmd)?
+    result.status is .Code { code: 0 } && std.sys.Fs.read("$dest/package.lock")? == lock
+}
+
+fn diagnose(lib: Library, ui: Screen) -> Diagnosis needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let report = Diagnosis {}
+    let arch = std.os.host_arch_raw()
+    report.add(system_check(std.os.target(), arch, system_name(), ui))
+    let source: Option<Catalog> = try lib.load_catalog()
+    let target = ""
+    if source is .Some(catalog) && !catalog.blood_version.is_empty() && !catalog.examples.is_empty() {
+        target = catalog.blood_version.clone()
+        let n = catalog.examples.len()
+        report.add(Check { id: "catalog", detail: ui.say("$n lessons", "$n lecciones") })
+    } else {
+        report.add(Check { id: "catalog", status: "fail", detail: ui.say("Invalid or missing", "Inválido o ausente"),
+            hint: if ui.installed { ui.say("Run the BFA installer again.", "Vuelve a ejecutar el instalador de BFA.") }
+                else { ui.say("Check agents/index.json and the lesson directories.", "Revisa agents/index.json y las carpetas de las lecciones.") } })
+    }
+    let blood = blood_check(probe(lib.path("blood"), ["--version"], lib.path(".")), target, ui)
+    report.add(blood)
+    report.add(tool_check("clang", ui))
+    report.add(tool_check("git", ui))
+    if source is .Some(catalog) && !target.is_empty() && blood.status == "pass" {
+        report.dependencies = try verify_locks(lib, catalog)
+        if report.dependencies is .Some(locks) {
+            report.add(dependency_check(locks, ui))
+        } else {
+            report.add(Check { id: "dependencies", status: "fail",
+                detail: ui.say("Cannot prepare the check", "No se pudo preparar la comprobación"),
+                hint: ui.say("Check TMPDIR and file permissions.", "Revisa TMPDIR y los permisos de los archivos.") })
+        }
+    } else {
+        report.add(Check { id: "dependencies", status: "skip",
+            detail: ui.say("Requires Blood and a valid catalog", "Requiere Blood y un catálogo válido") })
+    }
+    if std.os.linux() && external_header(arch) {
+        report.add(Check { id: "desktop", status: "warn",
+            detail: ui.say("Blood may reject asm/errno.h", "Blood podría rechazar asm/errno.h"),
+            hint: "${ui.command()} lesson desktop" })
+    }
+    report
+}
+
+fn check_label(id: str, ui: Screen) -> str {
+    match id {
+        "system" => ui.say("System", "Sistema"),
+        "catalog" => ui.say("Catalog", "Catálogo"),
+        "blood" => "Blood",
+        "clang" => "Clang",
+        "git" => "Git",
+        "dependencies" => ui.say("Dependencies", "Dependencias"),
+        _ => "desktop",
+    }
+}
+
+fn doctor_text(report: Diagnosis, ui: Screen) -> str {
+    let out = banner(ui)
+    let title = ui.say("Environment check", "Diagnóstico del entorno")
+    out.push("\n  ${ui.coral(title)}\n\n")
+    let warnings = false
+    for check in report.checks {
+        let label = check_label(check.id, ui)
+        let pad = std.text.repeat(" ", 15 - label.char_count())
+        let mark = match check.status {
+            "pass" => ui.success(label),
+            "warn" => { warnings = true; ui.coral("! $label") },
+            "skip" => ui.gray("– $label"),
+            _ => ui.red("✗ $label"),
+        }
+        out.push("  $mark$pad${printable(check.detail)}\n")
+        if check.id == "dependencies" && report.dependencies is .Some(locks) && !locks.failed.is_empty() {
+            out.push("    ${std.text.join(locks.failed, ", ")}\n")
+        }
+        if !check.hint.is_empty() { out.push("    → ${printable(check.hint)}\n") }
+    }
+    let next = ui.command()
+    if !report.ok {
+        out.push(ui.say("\n  Fix the errors and retry", "\n  Corrige los errores y repite"))
+        out.push("  → $next doctor\n")
+    } else if warnings {
+        out.push(ui.say("\n  Review the warnings before continuing.\n", "\n  Revisa los avisos antes de continuar.\n"))
+    } else {
+        out.push(ui.say("\n  Ready to verify", "\n  Listo para verificar"))
+        out.push("  → $next all\n")
+    }
+    out
+}

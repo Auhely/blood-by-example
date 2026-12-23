@@ -1,0 +1,384 @@
+namespace verifier
+
+const BFA_VERSION: str = "0.2.0"
+
+@derive(Copy)
+struct Screen {
+    spanish: bool = false,
+    color: bool = false,
+    art: bool = false,
+    truecolor: bool = false,
+    indexed: bool = false,
+    installed: bool = false,
+}
+
+fn Screen.say(ui: Screen, en: str, es: str) -> str {
+    if ui.spanish { es.clone() } else { en.clone() }
+}
+
+fn Screen.red(ui: Screen, text: str) -> str {
+    if ui.color { "\x1b[1;91m$text\x1b[0m" } else { text.clone() }
+}
+
+fn Screen.coral(ui: Screen, text: str) -> str {
+    if !ui.color { return text.clone() }
+    if ui.truecolor { return "\x1b[38;2;255;112;91m$text\x1b[0m" }
+    if ui.indexed { return "\x1b[38;5;203m$text\x1b[0m" }
+    ui.red(text)
+}
+
+fn Screen.gray(ui: Screen, text: str) -> str {
+    if !ui.color { return text.clone() }
+    if ui.truecolor { return "\x1b[38;2;175;175;175m$text\x1b[0m" }
+    if ui.indexed { return "\x1b[38;5;145m$text\x1b[0m" }
+    "\x1b[37m$text\x1b[0m"
+}
+
+fn Screen.success(ui: Screen, text: str) -> str {
+    if ui.color { "\x1b[32m✓ $text\x1b[0m" } else { "✓ $text" }
+}
+
+fn Screen.program(ui: Screen) -> str { if ui.installed { "bfa" } else { "./bfa" } }
+
+fn Screen.command(ui: Screen) -> str {
+    let program = ui.program()
+    if ui.spanish { "$program --lang es" } else { program }
+}
+
+// Keep language selection separate from the words passed to bilingual search.
+struct Options {
+    args: Vec<str>,
+    spanish: bool = false,
+    invalid_language: bool = false,
+}
+
+fn options(words: Vec<str>) -> Options {
+    let opts = Options { args: Vec.new() }
+    let seen = false
+    let i = 0u64
+    while i < words.len() {
+        let word = words[i]
+        i += 1
+        if word != "--lang" && !word.starts_with("--lang=") {
+            opts.args.push(word.clone())
+            continue
+        }
+        let lang = if word == "--lang" {
+            if i == words.len() { opts.invalid_language = true; return opts }
+            i += 1
+            words[i - 1].clone()
+        } else { std.text.strip_prefix(word, "--lang=") ?? "" }
+        if seen || (lang != "en" && lang != "es") {
+            opts.invalid_language = true
+            return opts
+        }
+        seen = true
+        opts.spanish = lang == "es"
+    }
+    opts
+}
+
+fn banner(ui: Screen) -> str {
+    let mark = ui.red("BFA")
+    let details = ui.gray("v$BFA_VERSION   ·   Auhely Labs")
+    let space = if ui.art { "\n" } else { "" }
+    "$space$mark  /  Blood for Agents   $details\n"
+}
+
+// A block glyph can be shorter than the line height. Fill the whole cell
+// behind spaces on color terminals and use the glyphs themselves in mono.
+fn Screen.band(ui: Screen, shape: str) -> str {
+    if !ui.color { return shape.clone() }
+    let ink = if ui.truecolor { "\x1b[48;2;255;112;91m" }
+        else if ui.indexed { "\x1b[48;5;203m" } else { "\x1b[101m" }
+    let cells = std.text.repeat(" ", shape.char_count())
+    "$ink$cells\x1b[0m"
+}
+
+fn identity(ui: Screen) -> str {
+    if !ui.art { return banner(ui) }
+    let title = ui.red("BFA")
+    let version = ui.gray("v$BFA_VERSION")
+    let studio = ui.gray("Auhely Labs")
+    let top = ui.band("▄██████▄")
+    let arch = ui.band("▄██████████████▄")
+    let side = ui.band("██████")
+    let slope = ui.band("▄▄█████████")
+    let bridge = ui.band("██████████████████████")
+    let out = "\n          $top\n"
+    out.push("      $arch\n")
+    out.push("     $side      $side        $title  /  Blood for Agents\n")
+    out.push("    $side        $side       $version\n")
+    out.push("    $side   $slope       $studio\n")
+    out.push("   $bridge\n")
+    out.push("   $side          $side\n")
+    out.push("  $side            $side\n")
+    out
+}
+
+// Pad by visible characters before adding the escape sequences.
+fn Screen.option(ui: Screen, name: str, argument: str, description: str) -> str {
+    let label = ui.coral(name)
+    let gap = std.text.repeat(" ", 17 - name.char_count() - argument.char_count())
+    "  $label$argument$gap$description\n"
+}
+
+fn help_text(ui: Screen) -> str {
+    let out = identity(ui)
+    let cmd = ui.say("command", "comando")
+    let program = ui.program()
+    out.push("\n  $program [--lang en|es] <$cmd> [args] [--json]\n\n")
+    out.push(ui.option("find", ui.say(" <terms>", " <texto>"), ui.say("Search in English or Spanish", "Buscar en español o inglés")))
+    out.push(ui.option("lesson", " <id>", ui.say("Verify by number or name and show output", "Verificar por número o nombre y ver la salida")))
+    out.push(ui.option("examples", "", ui.say("Check the introductory lessons", "Verificar las lecciones básicas")))
+    out.push(ui.option("advanced", "", ui.say("Check the advanced lessons", "Verificar las lecciones avanzadas")))
+    out.push(ui.option("all", "", ui.say("Check both tracks", "Verificar ambos recorridos")))
+    out.push(ui.option("doctor", "", ui.say("Check tools and dependencies offline", "Revisar herramientas y dependencias sin conexión")))
+    out.push("\n")
+    out.push(ui.option("-h, --help", "", ui.say("Show help", "Mostrar la ayuda")))
+    out.push(ui.option("-V, --version", "", ui.say("Show version and catalog details", "Mostrar la versión y el catálogo")))
+    out.push(ui.option("    --lang", "", ui.say("Set interface language (en, es)", "Elegir el idioma de la interfaz (en, es)")))
+    out.push(ui.option("    --json", "", ui.say("Return one JSON object for agents", "Devolver un objeto JSON para agentes")))
+    let heading = ui.say("Quick start", "Primeros pasos")
+    let query = ui.say("first successful response", "primer servidor disponible")
+    let run = ui.command()
+    out.push("\n  $heading\n  $run find \"$query\"\n  $run lesson replicas\n  $program lesson replicas --json\n")
+    out
+}
+
+fn signature(ui: Screen) -> str {
+    let credit = ui.gray("Built with Blood · Auhely Labs")
+    "\n  $credit\n  github.com/Auhely/blood-by-example\n"
+}
+
+@derive(std.Json)
+struct CatalogStats { lessons: u64, phrases: u64, blood_version: str }
+
+fn stats(catalog: Catalog) -> CatalogStats {
+    let phrases = 0u64
+    for entry in catalog.examples { phrases += entry.aliases.len() }
+    CatalogStats { lessons: catalog.examples.len(), phrases, blood_version: catalog.blood_version.clone() }
+}
+
+fn version_text(ui: Screen, catalog: Option<CatalogStats>) -> str {
+    let out = identity(ui)
+    if catalog is .Some(info) {
+        if ui.art { out.push("\n") }
+        let lessons = ui.say("lessons", "lecciones")
+        let phrases = ui.say("phrases", "frases")
+        let label = ui.say("catalog", "catálogo")
+        out.push("  ${info.lessons} $lessons  ·  ${info.phrases} $phrases  ·  Blood ${info.blood_version} ($label)\n")
+    }
+    out
+}
+
+@derive(std.Json)
+struct Info {
+    schema_version: u64 = 1,
+    command: str,
+    ok: bool = true,
+    bfa_version: str = BFA_VERSION,
+    catalog: Option<CatalogStats> = .None,
+    help: Option<str> = .None,
+}
+
+fn info_command(args: Vec<str>) -> str {
+    if args.is_empty() { return "help" }
+    if args.len() != 1 { return "" }
+    match args[0] {
+        "help" | "-h" | "--help" => "help",
+        "version" | "-V" | "--version" => "version",
+        _ => "",
+    }
+}
+
+priv fn print_info(command: str, ui: Screen, json: bool, lib: Library)
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let info = Info { command: command.clone() }
+    if command == "help" {
+        let text = help_text(ui)
+        if !json { std.sys.Stdio.write_out("$text${signature(ui)}")?; return }
+        info.help = .Some(move text)
+    } else {
+        let source: Option<Catalog> = try lib.load_catalog()
+        if source is .Some(catalog) {
+            info.catalog = .Some(stats(catalog))
+        }
+        if !json { std.sys.Stdio.write_out(version_text(ui, info.catalog))?; return }
+    }
+    std.sys.Stdio.write_out("${std.json.encode(info)}\n")?
+}
+
+// Escape terminal control bytes in dynamic text. JSON retains the original data.
+fn printable(text: str) -> str {
+    let out = ""
+    for c in text.chars() {
+        if c == '\n' || c == '\t' || (c >= 32 && (c < 127 || c > 159)) {
+            std.text.push_char(mut out, c)
+        } else { out.push("�") }
+    }
+    out
+}
+
+fn lesson_title(item: Lesson, ui: Screen) -> str {
+    let id = ui.red(lesson_number(item.lesson - 1))
+    let title = printable(ui.say(item.intent, item.intent_es))
+    let path = ui.gray(item.source)
+    "  $id  ${item.package}.${item.function}\n      $title\n      $path\n"
+}
+
+fn search_text(hits: Vec<Lesson>, ui: Screen) -> str {
+    let out = banner(ui)
+    if hits.is_empty() {
+        out.push(ui.say("\n  No matches. Try fewer words.\n", "\n  Sin resultados. Prueba con menos palabras.\n"))
+        return out
+    }
+    for item in hits {
+        out.push("\n${lesson_title(item, ui)}")
+        out.push("      → ${ui.command()} lesson ${item.package}\n")
+    }
+    out
+}
+
+// Only completed, successful reports reach this renderer.
+fn verified_text(response: Response, ui: Screen) -> str {
+    let out = banner(ui)
+    let single = response.command == "lesson"
+    let passed = 0u64
+    let executed = 0u64
+    for item in response.results {
+        let .Some(tests) = item.tests else { continue }
+        passed += tests.passed
+        executed += tests.executed
+    }
+    if single {
+        out.push("\n${lesson_title(response.results[0], ui)}\n")
+    } else {
+        let count = response.results.len()
+        out.push(ui.say("\n  $count lessons\n\n", "\n  $count lecciones\n\n"))
+    }
+    let source = ui.success(ui.say("Source validated", "Código validado"))
+    let tests = ui.success(ui.say("Tests passed        ", "Pruebas superadas   "))
+    let docs = ui.success(ui.say("Guides verified     ", "Guías verificadas   "))
+    out.push("  $source\n  $tests$passed/$executed\n  ${docs}EN + ES\n")
+    if single && response.results[0].output is .Some(text) {
+        let label = ui.gray(ui.say("OUTPUT", "SALIDA"))
+        out.push("\n  $label\n")
+        if text.is_empty() { out.push(ui.say("  (no output)\n", "  (sin salida)\n")) }
+        for line in printable(text).lines() { out.push("  $line\n") }
+    }
+    let version = response.blood_version ?? "?"
+    let status = ui.success(ui.say("Verified with Blood $version", "Verificado con Blood $version"))
+    out.push("\n  $status\n")
+    out
+}
+
+fn error_text(mode: str, problem: Invalid, ui: Screen) -> str {
+    let mark = ui.red("BFA")
+    let out = "$mark  /  Error · ${problem.code}\n"
+    let cmd = ui.command()
+    if ui.installed && problem.code == "io" {
+        out.push("  ${printable(problem.message)}\n")
+        out.push(ui.say("  Check the installation or run the installer again.\n", "  Revisa la instalación o repite el instalador.\n"))
+    } else if problem.code == "io" && problem.message == "I/O error: blood" {
+        out.push(ui.say("  Cannot run Blood. Check PATH", "  No se pudo ejecutar Blood. Revisa el PATH"))
+        out.push("  → blood --version\n")
+    } else if problem.code == "invalid_language" {
+        out.push(ui.say("  Use --lang en or --lang es once.\n", "  Usa --lang en o --lang es una sola vez.\n"))
+    } else if problem.code == "usage" {
+        let usage = ui.say("Usage", "Uso")
+        let command = ui.say("command", "comando")
+        if mode == "find" { out.push("  $usage   $cmd find race_ok\n") }
+        else if mode == "lesson" { out.push("  $usage   $cmd lesson 20\n") }
+        else if mode == "doctor" { out.push("  $usage   $cmd doctor [--json]\n") }
+        else { out.push("  $usage   $cmd <$command> [args] [--json]\n") }
+    } else if problem.code == "unknown_lesson" {
+        let key = std.text.strip_prefix(problem.message, "Unknown lesson / Lección desconocida: ") ?? problem.message.clone()
+        let label = ui.say("Unknown lesson", "Lección desconocida")
+        out.push("  $label  ${printable(key)}\n  $cmd find race_ok\n")
+    } else if problem.code == "native_link_failed" {
+        let detail = printable(problem.message)
+        if ui.spanish {
+            detail = detail.replace("Blood could not link the native test for ", "Blood no pudo enlazar la prueba nativa de ")
+                .replace("Rejected header:", "Cabecera rechazada:")
+        }
+        for line in detail.lines() { out.push("  $line\n") }
+        out.push(ui.say("  No tests ran for this lesson.\n", "  No se ejecutaron pruebas de esta lección.\n"))
+    } else {
+        let detail = printable(problem.message)
+        if ui.spanish && problem.code == "guide_mismatch" {
+            detail = detail.replace("output differs", "la salida es distinta")
+                .replace("commands differ", "los comandos son distintos")
+                .replace("missing output block", "falta el bloque de salida")
+                .replace("unclosed output block", "el bloque de salida está sin cerrar")
+        }
+        if ui.spanish && problem.code == "tests_failed" {
+            detail = detail.replace("Check blood test ", "Revisa blood test ").replace(" in ", " en ")
+        }
+        if ui.spanish && problem.code == "io" { detail = detail.replace("I/O error", "Error de E/S") }
+        out.push("  $detail\n")
+        for name in problem.failed_tests { out.push("  - ${printable(name)}\n") }
+    }
+    if !ui.installed && problem.code == "io" && problem.message.contains("agents/index.json") {
+        out.push(ui.say("  Run from the repository root\n", "  Ejecuta desde la raíz del repositorio\n"))
+    }
+    out.push("  $cmd --help")
+    out
+}
+
+pub fn console() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError } {
+    // self_path resolves the user's symlink. The installer names its binary
+    // bfa-cli so a missing resource never falls back to the caller's files.
+    let exe = std.sys.Process.self_path()?
+    let installed = (std.path.file_name(exe) ?? "") == "bfa-cli"
+    let lib = Library { root: if installed { std.path.parent(exe) ?? "/" } else { "" } }
+    let raw = std.os.args()
+    let json = raw.contains("--json")
+    if json && raw[raw.len() - 1] == "--json" { raw.pop() ?? "" }
+    let opts = options(raw)
+    let args = opts.args
+    let term = std.sys.Env.var("TERM") ?? ""
+    let terminal = !json && term != "dumb"
+    let colors = terminal && std.sys.Env.var("NO_COLOR").is_none()
+    let tty = std.sys.Stdio.is_tty(1)
+    let depth = std.sys.Env.var("COLORTERM") ?? ""
+    let ui = Screen { spanish: opts.spanish, color: colors && tty, art: terminal && tty, installed,
+        truecolor: depth == "truecolor" || depth == "24bit", indexed: term.contains("256color") }
+    let info = info_command(args)
+    if !opts.invalid_language && !info.is_empty() {
+        print_info(info, ui, json, lib)?
+        return 0
+    }
+    let mode = if args.is_empty() { "help" } else { args[0].clone() }
+    let response = Response { command: mode.clone(), results: Vec.new() }
+    if opts.invalid_language {
+        response.error = .Some(Invalid { code: "invalid_language", message: "Use --lang en or --lang es once." })
+    } else if mode == "doctor" {
+        if args.len() == 1 {
+            let report = diagnose(lib, if json { Screen { installed } } else { ui })
+            if json { std.sys.Stdio.write_out("${std.json.encode(report)}\n")? }
+            else { std.sys.Stdio.write_out(doctor_text(report, ui))? }
+            return if report.ok { 0 } else { 1 }
+        }
+        response.error = .Some(Invalid { code: "usage", message: "Usage: ${ui.program()} doctor [--json]" })
+    } else {
+        if !json && args.len() == 1 && (mode == "all" || mode == "examples" || mode == "advanced")
+            && std.sys.Stdio.is_tty(2) {
+            let progress = ui.say("Checking", "Verificando")
+            std.sys.Stdio.eprintln("BFA  /  $progress   $mode")
+        }
+        lib.collect(args, mut response)
+    }
+    if json {
+        std.sys.Stdio.write_out("${std.json.encode(response)}\n")?
+    } else if response.error is .Some(problem) {
+        let err = Screen { spanish: opts.spanish, color: colors && std.sys.Stdio.is_tty(2), installed }
+        std.sys.Stdio.eprintln(error_text(mode, problem, err))
+    } else if mode == "find" {
+        std.sys.Stdio.write_out(search_text(response.results, ui))?
+    } else {
+        std.sys.Stdio.write_out(verified_text(response, ui))?
+    }
+    if response.ok { 0 } else { 1 }
+}

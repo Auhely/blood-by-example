@@ -1,0 +1,5 @@
+namespace install.native
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } {
+    install.launch()
+}

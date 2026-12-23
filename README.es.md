@@ -24,7 +24,22 @@ Verás `Hello, Barranquilla!` y una prueba superada. Ejecuta las lecciones 01–
 
 ## Busca y prueba una lección
 
-Desde la raíz, busca por tarea en español o inglés. Por ejemplo, para consultar existencias en memoria, prueba lo siguiente.
+Descarga [Blood for Agents v0.2.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.2.0). En Linux, [elige el instalador nativo](agents/README.es.md#instala-el-comando-bfa) para ARM64 o AMD64. Incluye las lecciones y puede descargar Blood si te falta. En Mac con Apple Silicon usa el paquete de fuentes y las herramientas de línea de comandos de Xcode.
+
+Para instalar desde una copia de confianza del repositorio con Blood 0.0.19 en el PATH, ejecuta lo siguiente desde la raíz.
+
+```sh
+blood run install.blood
+export PATH="$HOME/.local/bin:$PATH"
+bfa
+bfa --lang es doctor
+bfa --lang es find "cancelar una petición lenta"
+bfa --lang es lesson deadline
+```
+
+Con `~/.local/bin` en el `PATH`, puedes usar `bfa` desde cualquier carpeta. También puedes ejecutar el verificador directamente desde la raíz del repositorio.
+
+Para consultar existencias en memoria, busca la tarea en español o inglés.
 
 ```sh
 blood run agents/check.blood -- find inventario sqlite

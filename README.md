@@ -24,7 +24,22 @@ Expect `Hello, Barranquilla!` and one passing test. Run lessons 01–20 from thi
 
 ## Find and check one lesson
 
-From the root, search by task in English or Spanish. For example, to query inventory in memory, try the following.
+Get [Blood for Agents v0.2.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.2.0). On Linux, [choose the native installer](agents/README.md#install-the-bfa-command) for ARM64 or AMD64. It includes the lessons and can download Blood if needed. On Apple Silicon, use the source package with Xcode Command Line Tools.
+
+To install from source with Blood 0.0.19 on your PATH, run these commands from the root of a trusted checkout.
+
+```sh
+blood run install.blood
+export PATH="$HOME/.local/bin:$PATH"
+bfa
+bfa doctor
+bfa find "cancel a slow request"
+bfa lesson deadline
+```
+
+With `~/.local/bin` on your `PATH`, you can use `bfa` from any directory. You can also run the verifier directly from the repository root.
+
+To query inventory in memory, search for the task in English or Spanish.
 
 ```sh
 blood run agents/check.blood -- find inventory sqlite

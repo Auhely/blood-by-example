@@ -15,7 +15,15 @@
       "function": "greet",
       "cwd": ".",
       "verify": "blood test hello",
-      "run": "blood run hello.main"
+      "run": "blood run hello.main",
+      "aliases": [
+        "hello world",
+        "print a greeting",
+        "say hello",
+        "hola mundo",
+        "imprimir un saludo",
+        "saludar por nombre"
+      ]
     },
     {
       "package": "duration",
@@ -31,7 +39,15 @@
       "function": "split_time",
       "cwd": ".",
       "verify": "blood test duration",
-      "run": "blood run duration.main"
+      "run": "blood run duration.main",
+      "aliases": [
+        "convert seconds to minutes",
+        "split minutes and seconds",
+        "integer division with remainder",
+        "convertir segundos a minutos",
+        "pasar segundos a minutos",
+        "división entera con resto"
+      ]
     },
     {
       "package": "latency",
@@ -46,7 +62,15 @@
       "function": "classify",
       "cwd": ".",
       "verify": "blood test latency",
-      "run": "blood run latency.main"
+      "run": "blood run latency.main",
+      "aliases": [
+        "check response time",
+        "classify network latency",
+        "fast or slow",
+        "medir el tiempo de respuesta",
+        "clasificar la latencia de red",
+        "rápido o lento"
+      ]
     },
     {
       "package": "hours",
@@ -61,7 +85,15 @@
       "function": "is_open",
       "cwd": ".",
       "verify": "blood test hours",
-      "run": "blood run hours.main"
+      "run": "blood run hours.main",
+      "aliases": [
+        "opening hours",
+        "check if open",
+        "closing time",
+        "horario de apertura",
+        "saber si está abierto",
+        "hora de cierre"
+      ]
     },
     {
       "package": "retries",
@@ -76,7 +108,15 @@
       "function": "attempts",
       "cwd": ".",
       "verify": "blood test retries",
-      "run": "blood run retries.main"
+      "run": "blood run retries.main",
+      "aliases": [
+        "retry until success",
+        "stop after the first success",
+        "count attempts",
+        "reintentar hasta que funcione",
+        "dejar de reintentar tras el primer éxito",
+        "contar intentos"
+      ]
     },
     {
       "package": "labels",
@@ -91,7 +131,15 @@
       "function": "count_labels",
       "cwd": ".",
       "verify": "blood test labels",
-      "run": "blood run labels.main"
+      "run": "blood run labels.main",
+      "aliases": [
+        "ignore blank fields",
+        "trim whitespace",
+        "split a comma separated string",
+        "ignorar campos en blanco",
+        "quitar espacios",
+        "separar una cadena por comas"
+      ]
     },
     {
       "package": "queue",
@@ -106,7 +154,15 @@
       "function": "pending",
       "cwd": ".",
       "verify": "blood test queue",
-      "run": "blood run queue.main"
+      "run": "blood run queue.main",
+      "aliases": [
+        "filter pending jobs",
+        "preserve queue order",
+        "unfinished tasks",
+        "filtrar trabajos pendientes",
+        "mantener el orden de la cola",
+        "tareas pendientes"
+      ]
     },
     {
       "package": "devices",
@@ -120,7 +176,18 @@
       "function": "count_devices",
       "cwd": ".",
       "verify": "blood test devices",
-      "run": "blood run devices.main"
+      "run": "blood run devices.main",
+      "aliases": [
+        "remove duplicates",
+        "count unique devices",
+        "deduplicate alerts by id",
+        "eliminar duplicados",
+        "contar dispositivos distintos",
+        "agrupar alertas por identificador",
+        "quitar duplicados",
+        "deduplicar por id",
+        "remove duplicate ids"
+      ]
     },
     {
       "package": "tickets",
@@ -134,7 +201,15 @@
       "function": "priority",
       "cwd": ".",
       "verify": "blood test tickets",
-      "run": "blood run tickets.main"
+      "run": "blood run tickets.main",
+      "aliases": [
+        "set a default value",
+        "new ticket priority",
+        "struct defaults",
+        "establecer valores predeterminados",
+        "prioridad de un ticket nuevo",
+        "valor por defecto en una estructura"
+      ]
     },
     {
       "package": "states",
@@ -148,7 +223,15 @@
       "function": "describe",
       "cwd": ".",
       "verify": "blood test states",
-      "run": "blood run states.main"
+      "run": "blood run states.main",
+      "aliases": [
+        "track a shipment",
+        "match an enum",
+        "delivery status",
+        "seguir un envío",
+        "comparar estados de una enumeración",
+        "estado de entrega"
+      ]
     },
     {
       "package": "copy",
@@ -163,7 +246,15 @@
       "function": "publish",
       "cwd": ".",
       "verify": "blood test copy",
-      "run": "blood run copy.main"
+      "run": "blood run copy.main",
+      "aliases": [
+        "clone a value",
+        "keep the original",
+        "copy without moving",
+        "clonar un valor",
+        "conservar el original",
+        "copiar sin mover"
+      ]
     },
     {
       "package": "unread",
@@ -177,7 +268,15 @@
       "function": "take_count",
       "cwd": ".",
       "verify": "blood test unread",
-      "run": "blood run unread.main"
+      "run": "blood run unread.main",
+      "aliases": [
+        "reset a counter",
+        "borrow a mutable variable",
+        "mark messages as read",
+        "poner un contador a cero",
+        "préstamo mutable",
+        "marcar mensajes como leídos"
+      ]
     },
     {
       "package": "search",
@@ -192,7 +291,15 @@
       "function": "first_free",
       "cwd": ".",
       "verify": "blood test search",
-      "run": "blood run search.main"
+      "run": "blood run search.main",
+      "aliases": [
+        "find a free slot",
+        "handle missing values",
+        "return early",
+        "encontrar un lugar disponible",
+        "manejar valores ausentes",
+        "retorno anticipado"
+      ]
     },
     {
       "package": "quantities",
@@ -207,7 +314,17 @@
       "function": "quantity",
       "cwd": ".",
       "verify": "blood test quantities",
-      "run": "blood run quantities.main"
+      "run": "blood run quantities.main",
+      "aliases": [
+        "parse a number",
+        "handle invalid input",
+        "catch a typed error",
+        "convertir texto a número",
+        "manejar una entrada inválida",
+        "capturar un error tipado",
+        "manejar errores de conversión",
+        "error handling"
+      ]
     },
     {
       "package": "percent",
@@ -222,7 +339,15 @@
       "function": "label",
       "cwd": ".",
       "verify": "blood test percent",
-      "run": "blood run percent.main"
+      "run": "blood run percent.main",
+      "aliases": [
+        "validate a percentage",
+        "restrict a value to a range",
+        "refined type",
+        "validar un porcentaje",
+        "limitar un valor a un rango",
+        "tipo refinado"
+      ]
     },
     {
       "package": "pagesize",
@@ -238,7 +363,18 @@
       "function": "setting",
       "cwd": ".",
       "verify": "blood test pagesize",
-      "run": "blood run pagesize.main"
+      "run": "blood run pagesize.main",
+      "aliases": [
+        "test without touching disk",
+        "in memory file system",
+        "mock file access",
+        "probar archivos sin tocar el disco",
+        "sistema de archivos en memoria",
+        "simular el acceso a un archivo",
+        "read a file in memory",
+        "leer un archivo en memoria",
+        "escribir sin usar el disco"
+      ]
     },
     {
       "package": "readings",
@@ -254,7 +390,15 @@
       "function": "summary",
       "cwd": ".",
       "verify": "blood test readings",
-      "run": "blood run readings.main"
+      "run": "blood run readings.main",
+      "aliases": [
+        "serialize and deserialize json",
+        "encode a reading",
+        "parse json data",
+        "serializar y deserializar json",
+        "codificar una lectura",
+        "leer datos json"
+      ]
     },
     {
       "package": "clock",
@@ -268,7 +412,15 @@
       "function": "expired",
       "cwd": ".",
       "verify": "blood test clock",
-      "run": "blood run clock.main"
+      "run": "blood run clock.main",
+      "aliases": [
+        "fake clock",
+        "freeze time",
+        "check if a deadline expired",
+        "reloj simulado",
+        "congelar el tiempo",
+        "comprobar si venció un plazo"
+      ]
     },
     {
       "package": "parallel",
@@ -283,7 +435,18 @@
       "function": "report",
       "cwd": ".",
       "verify": "blood test parallel",
-      "run": "blood run parallel.main"
+      "run": "blood run parallel.main",
+      "aliases": [
+        "wait for both tasks",
+        "run two tasks concurrently",
+        "wait for all results",
+        "esperar las dos tareas",
+        "cómo espero ambos resultados",
+        "ejecutar dos tareas en paralelo",
+        "concurrencia de tareas",
+        "esperar a que terminen las dos tareas",
+        "wait for concurrent tasks"
+      ]
     },
     {
       "package": "replicas",
@@ -299,7 +462,25 @@
       "function": "first_success",
       "cwd": ".",
       "verify": "blood test replicas",
-      "run": "blood run replicas.main"
+      "run": "blood run replicas.main",
+      "aliases": [
+        "get the first successful response",
+        "first available server",
+        "first valid reply",
+        "fastest server fails",
+        "fall back to a backup",
+        "primer servidor disponible",
+        "obtener la primera respuesta correcta",
+        "cómo obtengo una respuesta válida",
+        "si falla el servidor más rápido",
+        "usar el servidor de respaldo",
+        "concurrencia entre servidores",
+        "buscar el primer servidor que responda",
+        "primer resultado exitoso",
+        "fallback server",
+        "first server to respond successfully",
+        "first successful result"
+      ]
     },
     {
       "package": "hotkey",
@@ -315,7 +496,15 @@
       "function": "lookup",
       "cwd": "advanced/hotkey",
       "verify": "blood test hotkey",
-      "run": "blood run hotkey.main"
+      "run": "blood run hotkey.main",
+      "aliases": [
+        "generic cache lookup",
+        "cache hit or miss",
+        "cache a single value",
+        "buscar una clave en caché",
+        "acierto o fallo de caché",
+        "guardar un valor en caché"
+      ]
     },
     {
       "package": "pipeline",
@@ -330,7 +519,15 @@
       "function": "total",
       "cwd": "advanced/pipeline",
       "verify": "blood test pipeline",
-      "run": "blood run pipeline.main"
+      "run": "blood run pipeline.main",
+      "aliases": [
+        "chain operations",
+        "propagate an error",
+        "validate an order before pricing",
+        "encadenar operaciones",
+        "propagar un error",
+        "validar un pedido antes de calcular el precio"
+      ]
     },
     {
       "package": "auditlog",
@@ -346,7 +543,15 @@
       "function": "started",
       "cwd": "advanced/auditlog",
       "verify": "blood test auditlog",
-      "run": "blood run auditlog.main"
+      "run": "blood run auditlog.main",
+      "aliases": [
+        "log an event",
+        "switch logging layers",
+        "disable logs",
+        "registrar un evento",
+        "cambiar la capa de registro",
+        "desactivar los registros"
+      ]
     },
     {
       "package": "injection",
@@ -362,7 +567,15 @@
       "function": "can_ship",
       "cwd": "advanced/injection",
       "verify": "blood test injection",
-      "run": "blood run injection.main"
+      "run": "blood run injection.main",
+      "aliases": [
+        "dependency injection",
+        "mock a service",
+        "check stock availability",
+        "inyección de dependencias",
+        "simular un servicio",
+        "comprobar disponibilidad de existencias"
+      ]
     },
     {
       "package": "paging",
@@ -379,7 +592,15 @@
       "function": "pages",
       "cwd": "advanced/paging",
       "verify": "blood test paging",
-      "run": "blood run paging.main"
+      "run": "blood run paging.main",
+      "aliases": [
+        "property based testing",
+        "generate test inputs",
+        "calculate page count",
+        "pruebas basadas en propiedades",
+        "generar casos de prueba",
+        "calcular el número de páginas"
+      ]
     },
     {
       "package": "deadline",
@@ -395,7 +616,16 @@
       "function": "fetch",
       "cwd": "advanced/deadline",
       "verify": "blood test deadline",
-      "run": "blood run deadline.main"
+      "run": "blood run deadline.main",
+      "aliases": [
+        "cancel a slow request",
+        "request takes too long",
+        "set a time limit",
+        "cancelación de tareas",
+        "cancelar una petición lenta",
+        "cómo cancelo una solicitud si tarda demasiado",
+        "tiempo de espera agotado"
+      ]
     },
     {
       "package": "backoff",
@@ -411,7 +641,17 @@
       "function": "delay_ms",
       "cwd": "advanced/backoff",
       "verify": "blood test backoff",
-      "run": "blood run backoff.main"
+      "run": "blood run backoff.main",
+      "aliases": [
+        "exponential backoff",
+        "wait between retries",
+        "limit the retry delay",
+        "espera exponencial",
+        "esperar entre reintentos",
+        "limitar el retraso al reintentar",
+        "reintentos exponenciales",
+        "exponential retries"
+      ]
     },
     {
       "package": "workers",
@@ -427,7 +667,18 @@
       "function": "capped",
       "cwd": "advanced/workers",
       "verify": "blood test workers",
-      "run": "blood run workers.main"
+      "run": "blood run workers.main",
+      "aliases": [
+        "process jobs in parallel",
+        "parallel batch processing",
+        "preserve result order",
+        "procesar trabajos en paralelo",
+        "cómo proceso lotes en paralelo",
+        "mantener el orden de los resultados",
+        "concurrencia por lotes",
+        "procesamiento paralelo",
+        "concurrent jobs"
+      ]
     },
     {
       "package": "bucket",
@@ -442,7 +693,15 @@
       "function": "allow",
       "cwd": "advanced/bucket",
       "verify": "blood test bucket",
-      "run": "blood run bucket.main"
+      "run": "blood run bucket.main",
+      "aliases": [
+        "rate limiting",
+        "limit requests per second",
+        "throttle traffic bursts",
+        "limitar peticiones por segundo",
+        "límite de solicitudes",
+        "controlar ráfagas de tráfico"
+      ]
     },
     {
       "package": "breaker",
@@ -457,10 +716,19 @@
       "function": "step",
       "cwd": "advanced/breaker",
       "verify": "blood test breaker",
-      "run": "blood run breaker.main"
+      "run": "blood run breaker.main",
+      "aliases": [
+        "circuit breaker pattern",
+        "stop after consecutive failures",
+        "recover after a cooldown",
+        "patrón de cortacircuitos",
+        "detener tras fallos consecutivos",
+        "recuperar el servicio después de una pausa"
+      ]
     },
     {
       "package": "healthcheck",
+      "locked": true,
       "intent": "Serve one local HTTP request",
       "intent_es": "Servir una petición HTTP local",
       "concepts": [
@@ -474,10 +742,19 @@
       "function": "exchange",
       "cwd": "advanced/healthcheck",
       "verify": "blood test healthcheck",
-      "run": "blood run healthcheck.main"
+      "run": "blood run healthcheck.main",
+      "aliases": [
+        "local web server",
+        "http health check",
+        "serve a request on localhost",
+        "servidor web local",
+        "comprobar la salud de un servicio",
+        "atender una petición en localhost"
+      ]
     },
     {
       "package": "restapi",
+      "locked": true,
       "intent": "Route a REST request to a JSON response",
       "intent_es": "Responder a una ruta REST con JSON",
       "concepts": [
@@ -490,10 +767,19 @@
       "function": "route",
       "cwd": "advanced/restapi",
       "verify": "blood test restapi",
-      "run": "blood run restapi.main"
+      "run": "blood run restapi.main",
+      "aliases": [
+        "rest api endpoint",
+        "route an http request",
+        "return a json response",
+        "ruta de una api rest",
+        "procesar una petición http",
+        "devolver una respuesta json"
+      ]
     },
     {
       "package": "wsframes",
+      "locked": true,
       "intent": "Decode a WebSocket frame",
       "intent_es": "Decodificar una trama WebSocket",
       "concepts": [
@@ -506,10 +792,19 @@
       "function": "inspect",
       "cwd": "advanced/wsframes",
       "verify": "blood test wsframes",
-      "run": "blood run wsframes.main"
+      "run": "blood run wsframes.main",
+      "aliases": [
+        "parse websocket frames",
+        "detect incomplete messages",
+        "limit frame size",
+        "leer tramas websocket",
+        "detectar mensajes incompletos",
+        "limitar el tamaño de una trama"
+      ]
     },
     {
       "package": "inventory",
+      "locked": true,
       "intent": "Query SQLite inventory in memory",
       "intent_es": "Consultar inventario en SQLite en memoria",
       "concepts": [
@@ -522,10 +817,23 @@
       "function": "available",
       "cwd": "advanced/inventory",
       "verify": "blood test inventory",
-      "run": "blood run inventory.main"
+      "run": "blood run inventory.main",
+      "aliases": [
+        "in memory database",
+        "store data in sqlite",
+        "query stock with sql",
+        "base de datos en memoria",
+        "guardar datos temporalmente en sqlite",
+        "consultar existencias con sql",
+        "consultar una base de datos",
+        "sqlite en memoria",
+        "create a table",
+        "crear una tabla"
+      ]
     },
     {
       "package": "redisclient",
+      "locked": true,
       "intent": "Inspect a Redis client request",
       "intent_es": "Inspeccionar una petición de Redis",
       "concepts": [
@@ -538,7 +846,15 @@
       "function": "ping",
       "cwd": "advanced/redisclient",
       "verify": "blood test redisclient",
-      "run": "blood run redisclient.main"
+      "run": "blood run redisclient.main",
+      "aliases": [
+        "ping a redis server",
+        "encode a redis command",
+        "inspect a resp request",
+        "hacer ping a redis",
+        "codificar un comando redis",
+        "consultar un servidor redis"
+      ]
     },
     {
       "package": "panel",
@@ -554,10 +870,19 @@
       "function": "bar",
       "cwd": "advanced/panel",
       "verify": "blood test panel",
-      "run": "blood run panel.main"
+      "run": "blood run panel.main",
+      "aliases": [
+        "terminal progress bar",
+        "draw a cpu meter",
+        "ascii dashboard",
+        "barra de progreso en consola",
+        "mostrar el uso de cpu",
+        "panel de texto"
+      ]
     },
     {
       "package": "desktop",
+      "locked": true,
       "intent": "Build a native desktop switch",
       "intent_es": "Crear un interruptor de escritorio nativo",
       "concepts": [
@@ -570,7 +895,15 @@
       "function": "toggle",
       "cwd": "advanced/desktop",
       "verify": "blood test desktop",
-      "run": "blood run desktop.main"
+      "run": "blood run desktop.main",
+      "aliases": [
+        "native gui window",
+        "toggle a switch",
+        "handle a click",
+        "interfaz gráfica nativa",
+        "crear una ventana",
+        "manejar el clic de un interruptor"
+      ]
     },
     {
       "package": "wasmcalc",
@@ -586,7 +919,15 @@
       "function": "minutes",
       "cwd": "advanced/wasmcalc",
       "verify": "blood test wasmcalc",
-      "run": "blood run wasmcalc.main"
+      "run": "blood run wasmcalc.main",
+      "aliases": [
+        "compile to wasm",
+        "export a function to javascript",
+        "run blood in node",
+        "compilar a wasm",
+        "exportar una función a javascript",
+        "ejecutar blood desde node"
+      ]
     },
     {
       "package": "cbridge",
@@ -603,7 +944,21 @@
       "function": "double",
       "cwd": "advanced/cbridge",
       "verify": "blood test cbridge",
-      "run": "blood run cbridge.main"
+      "run": "blood run cbridge.main",
+      "aliases": [
+        "call an external function written in C",
+        "foreign function interface",
+        "link native C code",
+        "llamar a una función externa escrita en C",
+        "interoperabilidad con C",
+        "enlazar código nativo",
+        "calling C functions from Blood",
+        "usar una biblioteca de C",
+        "cómo llamo a una función de C",
+        "call a C function",
+        "llamar a una función de C",
+        "call C from Blood"
+      ]
     },
     {
       "package": "modelcheck",
@@ -618,7 +973,15 @@
       "function": "explore",
       "cwd": "advanced/modelcheck",
       "verify": "blood test modelcheck",
-      "run": "blood run modelcheck.main"
+      "run": "blood run modelcheck.main",
+      "aliases": [
+        "prevent double booking",
+        "explore reachable states",
+        "check an invariant",
+        "evitar una doble reserva",
+        "explorar estados alcanzables",
+        "comprobar una invariante"
+      ]
     }
   ]
 }

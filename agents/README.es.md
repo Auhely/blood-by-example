@@ -4,6 +4,95 @@
 
 BFA organiza el código de Blood by Example por tarea. Los ejemplos se probaron con Blood 0.0.19. Sus funciones internas sirven como referencia para adaptar el patrón a otro proyecto.
 
+## Instala el comando bfa
+
+### Linux · ARM64 y AMD64
+
+Descarga `SHA256SUMS.txt` y el archivo de tu arquitectura desde [v0.2.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.2.0) en una carpeta vacía. Usa `arm64` para `aarch64` o `amd64` para `x86_64` con x86-64-v3. El instalador incluye las 40 lecciones. Necesitas conexión, permisos de escritura en tu directorio personal y los [requisitos de Linux](../docs/linux.md). Recomendamos Ubuntu 24.04 con Clang 19. En Debian 13, Blood 0.0.19 puede rechazar el enlace nativo de la lección 37.
+
+```sh
+arch=arm64  # o amd64
+file="bfa-install-v0.2.0-linux-$arch.tar.gz"
+grep -F "  $file" SHA256SUMS.txt | sha256sum -c - &&
+  tar -xzf "$file" && ./bfa-install
+export PATH="$HOME/.local/bin:$PATH"
+bfa --lang es
+bfa --lang es doctor
+bfa --lang es lesson deadline
+```
+
+El instalador busca Blood 0.0.19 en el `PATH`, en BFA y en la instalación habitual de Blood. Si falta, te pide permiso para descargarlo de [la versión oficial](https://github.com/anomalyco/blood/releases/tag/v0.0.19). Pulsa `y` para aceptar. Comprueba el SHA-256 fijado en el [código](../installer/bootstrap.blood) antes de extraerlo en `~/.local/share/bfa/toolchains/v0.0.19`. Esta copia es privada para BFA. Conservas las demás versiones y tu configuración de shell.
+
+Para automatizar la descarga usa `./bfa-install --yes`. Para retirar el enlace conservando las copias y el compilador usa `./bfa-install --uninstall`. Puedes volver a ejecutar el instalador para actualizar BFA. El instalador está escrito en Blood y usa las utilidades del sistema `curl` y `tar`.
+
+### Desde el código fuente · Apple Silicon y Linux
+
+En macOS 15 o posterior, usa las herramientas de línea de comandos de Xcode y [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19). Para Mac distribuimos BFA v0.2.0 como código fuente. Descarga `blood-by-example-0.2.0.tar.gz` y `SHA256SUMS.txt` de la misma versión. En una carpeta vacía, verifica el archivo antes de extraerlo.
+
+```sh
+grep -F '  blood-by-example-0.2.0.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
+  tar -xzf blood-by-example-0.2.0.tar.gz && cd blood-by-example-0.2.0
+```
+
+Desde la raíz de una copia de confianza, con Blood 0.0.19 en el `PATH`, ejecuta el [instalador en Blood](../install.blood).
+
+```sh
+blood run install.blood
+export PATH="$HOME/.local/bin:$PATH"
+bfa
+bfa --version
+bfa --lang es find "primer servidor disponible"
+bfa --lang es lesson replicas
+bfa lesson replicas --json
+```
+
+Si tu terminal no encuentra `bfa`, añade `export PATH="$HOME/.local/bin:$PATH"` a la configuración de tu shell y abre una terminal nueva. El instalador deja intacta esa configuración y respeta los comandos ajenos.
+
+El instalador ejecuta `blood pkg fetch` en la copia nueva de cada lección con dependencias y después comprueba `blood pkg fetch --frozen`. Compara cada `package.lock` byte por byte tras ambos pasos. Si algo falla o cambia el archivo, la versión anterior sigue activa.
+
+Puedes mover la copia de origen después de instalar. Las rutas de los resultados parten de `~/.local/share/bfa/current`. Para verificar lecciones, conserva el compilador Blood en la ubicación que tenía al instalar. Si lo mueves o actualizas el repositorio, repite `blood run install.blood` para preparar una copia nueva y activarla cuando esté lista.
+
+Para retirar el comando, ejecuta `blood run install.blood -- --uninstall` desde el repositorio. Se quita el enlace `~/.local/bin/bfa`. Las copias y cachés de compilación se conservan en `~/.local/share/bfa` para que puedas revisarlas antes de eliminarlas.
+
+## Diagnostica tu entorno
+
+```sh
+bfa --lang es doctor
+bfa doctor --json
+```
+
+Usa [doctor](doctor.blood) antes de verificar lecciones o si cambiaste de equipo. Comprueba el sistema y la arquitectura, valida el catálogo y consulta las versiones de Blood, Clang y Git. El comando instalado usa el Blood que eligió el instalador. Desde el repositorio, `./bfa doctor` usa el del `PATH`.
+
+El resultado `6/6 sin conexión` indica que Blood pudo validar las seis lecciones con dependencias usando la caché local. Para cada una ejecuta `blood pkg fetch --frozen --offline` en una copia temporal del manifiesto y el bloqueo. No instala herramientas, descarga paquetes ni ejecuta lecciones. Si la caché está vacía, vuelve a ejecutar el instalador con conexión. En una copia de desarrollo, revisa el bloqueo y ejecuta `blood pkg fetch` en cada carpeta indicada antes de repetir el diagnóstico.
+
+En Linux, si la cabecera `asm/errno.h` apunta a `/usr/lib/linux/uapi/`, verás un aviso. Comprueba el enlace nativo con `bfa --lang es lesson desktop`. Para probar las 40 lecciones ejecuta `bfa all`.
+
+El JSON de diagnóstico es idéntico en ambos idiomas. Lee `checks[].id`, `status` (`pass`, `warn`, `fail` o `skip`), `detail` y `hint`. El campo `dependencies` incluye `total`, `verified` y los nombres en `failed`, o vale `null` si no se pudo comprobar la caché. Los avisos permiten continuar con salida 0. Un fallo devuelve `ok: false` y salida 1. Un argumento inválido devuelve el error de uso habitual.
+
+## Prueba cambios en la copia de desarrollo
+
+Desde la raíz del repositorio, con Blood 0.0.19 en el `PATH`, compila el CLI y busca una lección.
+
+```sh
+(cd agents && blood build -o ../bfa)
+./bfa --lang es --help
+./bfa --version
+./bfa --lang es doctor
+./bfa --lang es find "cancelar una petición lenta"
+./bfa --lang es lesson deadline
+./bfa lesson replicas --json
+```
+
+`./bfa` abre la ayuda en inglés. Usa `--lang es` para español o `--lang en` para inglés. Puedes poner la opción antes o después del comando, una vez por ejecución y antes de `--json`. Las búsquedas siempre admiten ambos idiomas.
+
+`find` muestra la función, la ruta y el comando para verificarla. `lesson` acepta nombre o número y muestra la salida del programa después de comprobar el código, las pruebas y las dos guías. La salida conserva el idioma del ejemplo. En la lección 26 verás `0 ms -> ready` y `300 ms -> timeout`. Los recorridos `examples`, `advanced` y `all` muestran totales. Solo ejecuta ejemplos de una copia de confianza.
+
+El ejecutable usa los archivos del repositorio. Vuelve a compilarlo al cambiar el CLI. `-V` muestra la versión de BFA y, si puede leer y validar el catálogo, cuenta las lecciones y frases e indica la versión de Blood prevista. `-h` muestra la ayuda. Los comandos de consulta y verificación comparten el JSON del verificador original. `--version --json` y `--help --json` incluyen `bfa_version` y los campos informativos `catalog` y `help`.
+
+La ayuda y la versión dibujan la A de Auhely con fondos de celda para que el espaciado entre líneas no corte el logo. En terminales compatibles, el coral destaca los comandos y el gris claro identifica rutas y versiones. Con `NO_COLOR=1` el logo usa bloques Unicode. El pie de la ayuda de texto incluye la firma de Auhely Labs y la dirección del repositorio.
+
+Las salidas redirigidas y el JSON omiten el dibujo y los colores. Los errores de texto van a `stderr`. Al añadir `--json` al final, los errores se devuelven en `stdout`. El idioma de la interfaz deja intactos los datos JSON de búsqueda y verificación.
+
 ## Dos recorridos y un catálogo
 
 Las [lecciones 01–20](../README.es.md) parten de la raíz. Las [lecciones 21–40](../advanced/README.es.md) usan paquetes independientes. Cada entrada indica el directorio de trabajo. Revisa `package.blood` antes de compilar código nativo. Si hay un archivo `package.lock`, ejecuta primero `blood pkg fetch --frozen` en esa carpeta.
@@ -43,9 +132,24 @@ Busca `results[0].package` después de comprobar que hay resultados. Pasa ese no
 
 El código de salida es 0 si el comando termina bien y 1 si el verificador detecta un error. En ese caso, lee `error.code`, `error.message` y `error.failed_tests` (nombres que Blood identificó como fallidos). Por ejemplo, `tests_failed` indica un problema en las pruebas y `guide_mismatch` señala una diferencia en una guía. Si el compilador no logra iniciar el CLI, consulta `stderr`.
 
+Si recibes `native_link_failed`, Blood no pudo enlazar la prueba nativa y no llegó a ejecutarla. En Linux, BFA intenta una compilación de diagnóstico en una carpeta temporal sin ejecutar la lección. Si Blood identifica una cabecera del sistema rechazada, el mensaje incluye la ruta y su destino. Comprueba `tests.refused` y `tests.executed`. El resultado conserva `verified: false` y `output: null`.
+
 ## Busca por intención
 
-Desde la raíz, `find` busca en el [catálogo JSON](index.json) sin ejecutar lecciones ni descargar sus dependencias. Cada término debe aparecer en el nombre del paquete, la función, una tarea o un concepto. Los términos pueden estar en campos distintos. Se ignoran las mayúsculas y los acentos de las vocales.
+Desde la raíz, `find` busca en el [catálogo JSON](index.json) sin ejecutar lecciones ni descargar sus dependencias. Puedes describir lo que quieres hacer aunque desconozcas el nombre de la función.
+
+```sh
+blood run agents/check.blood -- find "¿Cómo puedo obtener la primera respuesta válida?" --json
+blood run agents/check.blood -- find "cancelar una petición lenta"
+```
+
+La primera consulta encuentra `replicas.first_success` (20). Úsala cuando el primer servidor que responde puede fallar. La segunda encuentra `deadline.fetch` (26), que limita cuánto espera una solicitud.
+
+La búsqueda es local e ignora mayúsculas y acentos de las vocales. Una frase completa de varias palabras en `aliases` tiene prioridad sobre coincidencias parciales de los campos originales. Por ejemplo, «llamar a una función de C» encuentra `cbridge` aunque la letra C aparezca en otras lecciones.
+
+Si los campos originales no dan resultados, `find` busca palabras completas en esos campos y en las frases en inglés y español. Omite palabras frecuentes como «cómo» y «la». Conserva los términos desconocidos, así que «primer servidor de correo disponible» no sugiere el ejemplo de réplicas. Si una pregunta no obtiene resultados, prueba con un concepto más corto.
+
+También puedes combinar términos del paquete, función, tarea y conceptos.
 
 ```sh
 blood run agents/check.blood -- find respuesta valida

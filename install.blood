@@ -1,0 +1,223 @@
+namespace install
+
+// Run from a trusted Blood by Example checkout. Stage a complete private
+// copy before changing the active link. Never execute a catalog command.
+@derive(std.Show)
+struct Problem { message: str }
+
+fn require(ok: bool, message: str) fails { Problem } {
+    if !ok { fail Problem { message: message.clone() } }
+}
+
+fn copy_file(src: str, dst: str) needs { std.sys.Fs } fails { std.sys.IoError, Problem } {
+    require(std.sys.Fs.stat(src)?.kind == .File, "Expected a regular file: $src")?
+    std.sys.Fs.write(dst, std.sys.Fs.read(src)?)?
+}
+
+// Only ship lesson inputs. Build caches, dotfiles and unrelated local files
+// are never copied from the checkout.
+fn copy_lessons(root: str, dest: str) needs { std.sys.Fs } fails { std.sys.IoError, Problem } {
+    std.sys.Fs.make_dir_all("$dest/agents")?
+    for file in ["workspace.blood", "LICENSE", "agents/index.json", "README.md", "README.es.md"] {
+        copy_file("$root/$file", "$dest/$file")?
+    }
+    for track in ["examples", "advanced"] {
+        std.sys.Fs.make_dir_all("$dest/$track")?
+        for child in std.sys.Fs.list("$root/$track")? {
+            if child.kind != .Dir || child.name.starts_with(".") { continue }
+            let dir = "$track/${child.name}"
+            if !std.sys.Fs.exists("$root/$dir/main.blood")? { continue }
+            std.sys.Fs.make_dir_all("$dest/$dir")?
+            for file in ["main.blood", "package.blood", "README.md", "README.es.md"] {
+                copy_file("$root/$dir/$file", "$dest/$dir/$file")?
+            }
+            if std.sys.Fs.exists("$root/$dir/package.lock")? {
+                copy_file("$root/$dir/package.lock", "$dest/$dir/package.lock")?
+            }
+        }
+    }
+    for file in ["advanced/cbridge/twice.c", "advanced/wasmcalc/check.mjs", "advanced/README.md", "advanced/README.es.md"] {
+        copy_file("$root/$file", "$dest/$file")?
+    }
+}
+
+fn run(program: str, args: Vec<str>, cwd: str) -> str
+    needs { std.sys.Process } fails { std.sys.IoError, Problem } {
+    let cmd = std.sys.command(program)
+    cmd.args = args.clone()
+    cmd.cwd = cwd.clone()
+    let result = std.sys.Process.run_status(cmd)?
+    require(result.status is .Code { code: 0 }, "$program failed\n${result.stderr}${result.stdout}")?
+    result.stdout
+}
+
+@derive(std.Json)
+struct Details { blood_version: str, lessons: u64 }
+
+@derive(std.Json)
+struct Version { catalog: Option<Details>, bfa_version: str }
+
+// Blood 0.0.19 needs package metadata in the cache before it can verify
+// official dependency paths. Run both fetches inside the pending copy.
+fn prepare_dependencies(dest: str, compiler: str) -> u64
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, Problem } {
+    let checked = 0u64
+    for track in ["examples", "advanced"] {
+        for child in std.sys.Fs.list("$dest/$track")? {
+            if child.kind != .Dir { continue }
+            let dir = "$track/${child.name}"
+            let cwd = "$dest/$dir"
+            let lock = "$cwd/package.lock"
+            if !std.sys.Fs.exists(lock)? { continue }
+            let pinned = std.sys.Fs.read(lock)?
+            run(compiler, ["pkg", "fetch"], cwd)?
+            require(std.sys.Fs.read(lock)? == pinned, "$dir/package.lock changed during fetch")?
+            run(compiler, ["pkg", "fetch", "--frozen"], cwd)?
+            require(std.sys.Fs.read(lock)? == pinned, "$dir/package.lock changed during frozen check")?
+            checked += 1
+        }
+    }
+    checked
+}
+
+fn prepare(root: str, dest: str, compiler: str) -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, Problem } {
+    copy_lessons(root, dest)?
+    std.sys.Fs.symlink(compiler, "$dest/blood")?
+    let binary = "$dest/bfa-cli"
+    run(compiler, ["build", "-o", binary.clone()], "$root/agents")?
+    let text = run(binary, ["--version", "--json"], dest)?
+    let report: Option<Version> = try std.json.decode<Version>(text)
+    let .Some(info) = report else { fail Problem { message: "Cannot read BFA version" } }
+    let .Some(catalog) = info.catalog else { fail Problem { message: "Invalid or incomplete catalog" } }
+    let target = catalog.blood_version
+    let version = run(compiler, ["--version"], dest)?
+    require(version.starts_with("blood $target ") || version.trim() == "blood $target",
+        "Expected Blood $target, got $version")?
+    require(catalog.lessons > 0, "Empty catalog")?
+    std.sys.Stdio.eprintln("  ✓ BFA v${info.bfa_version} built · ${catalog.lessons} lessons")
+    std.sys.Stdio.eprintln("  Checking lesson dependencies…")
+    let count = prepare_dependencies(dest, compiler)?
+    std.sys.Stdio.eprintln("  ✓ $count lockfiles unchanged · --frozen passed")
+    "BFA v${info.bfa_version} · ${catalog.lessons} lessons · Blood $target"
+}
+
+fn check_link(link: str, target: str) needs { std.sys.Fs } fails { Problem } {
+    let destination: Option<str> = try std.sys.Fs.read_link(link)
+    require((destination ?? "") == target, "Refusing to replace an unrelated command: $link")?
+}
+
+fn check_current(current: str) needs { std.sys.Fs } fails { std.sys.IoError, Problem } {
+    if std.sys.Fs.exists(current)? {
+        let active: Option<str> = try std.sys.Fs.read_link(current)
+        let name = active ?? ""
+        require(name.starts_with("build-") && !name.contains("/"), "Unmanaged path: $current")?
+    }
+}
+
+// Compile a single executable. Only the allowlisted inputs and CLI sources
+// go into its compressed payload. Both entry points use the same installer.
+fn build_native() needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, Problem } {
+    let tmp = "${std.sys.temp_dir()}/bfa-build-${std.sys.Process.pid()}"
+    std.sys.Fs.create_dir_mode(tmp, 0o700)?
+    defer { std.sys.Fs.remove_tree(tmp) ?? () }
+    let src = "$tmp/src"
+    let data = "$tmp/data"
+    std.sys.Fs.make_dir_all(src)?
+    copy_lessons(".", data)?
+    for file in ["package.blood", "bfa.blood", "check.blood", "console.blood", "doctor.blood", "tests.blood"] {
+        copy_file("agents/$file", "$data/agents/$file")?
+    }
+    for file in ["main.blood", "bootstrap.blood"] {
+        copy_file("installer/$file", "$src/$file")?
+    }
+    std.sys.write_text("$src/package.blood", "Package { name: \"install\", entry: \"install.native.main\" }\n")?
+    copy_file("install.blood", "$src/install.blood")?
+    let archive = "$tmp/data.tar.gz"
+    run("/usr/bin/tar", ["-czf", archive.clone(), "."], data)?
+    let encoded = std.enc.base64_str(std.sys.Fs.read(archive)?, .Standard)
+    std.sys.write_text("$src/payload.blood", "namespace install\nfn payload() -> str { \"$encoded\" }\n")?
+    let .Some(blood) = std.sys.which("blood", .BinaryOnly) else {
+        fail Problem { message: "Put Blood on PATH before building" }
+    }
+    let output = "${std.sys.Fs.resolve(".")?}/bfa-install"
+    if std.sys.Fs.exists(output)? {
+        require(std.sys.Fs.stat(output)?.kind == .File, "Expected a regular build target: $output")?
+    }
+    for verb in ["check", "lint", "test"] {
+        std.sys.Stdio.eprintln(run(blood, [verb.clone()], src)?.trim())
+    }
+    std.sys.Stdio.eprintln(run(blood, ["build", "--release", "-o", output.clone()], src)?.trim())
+}
+
+fn install(args: Vec<str>, root: str, selected: Option<str>) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, Problem } {
+    let usage = "Blood for Agents · Auhely Labs\n  blood run install.blood                 Install or update ~/.local/bin/bfa\n  blood run install.blood -- --uninstall  Remove the command and keep the data\n"
+    if args == ["--help"] || args == ["-h"] {
+        std.sys.Stdio.write_out(usage)?
+        std.sys.Stdio.write_out("  blood run install.blood -- --build-native  Build ./bfa-install\n")?
+        return
+    }
+    if args == ["--build-native"] { build_native()?; return }
+    let uninstall = args == ["--uninstall"]
+    require(args.is_empty() || uninstall, usage)?
+    let home = std.sys.Env.var("HOME") ?? ""
+    require(home.starts_with("/") && home != "/", "Set HOME to your absolute home directory")?
+    let bin = "$home/.local/bin"
+    let link = "$bin/bfa"
+    let store = "$home/.local/share/bfa"
+    let current = "$store/current"
+    let entry = "$current/bfa-cli"
+    let exists = std.sys.Fs.exists(link)?
+    if exists { check_link(link, entry)? }
+    if uninstall {
+        if exists { std.sys.Fs.remove(link)? }
+        std.sys.Stdio.write_out("Command removed: $link\nData retained: $store\n")?
+        return
+    }
+    let candidate = if selected.is_some() { selected.clone() } else { std.sys.which("blood", .BinaryOnly) }
+    let .Some(found) = candidate else {
+        fail Problem { message: "Put Blood on PATH before installing" }
+    }
+    let compiler = std.sys.Fs.resolve(found)?
+    if std.sys.Fs.exists(store)? {
+        require(std.sys.Fs.stat(store)?.kind == .Dir, "Expected a directory: $store")?
+    }
+    check_current(current)?
+    std.sys.Fs.make_dir_all(bin)?
+    std.sys.Fs.make_dir_all(store)?
+    let id = std.sys.Process.pid()
+    // A later install can reuse the same process id. Never reuse a directory.
+    let name = "build-$id"
+    let attempt = 0u64
+    while std.sys.Fs.exists("$store/$name")? {
+        attempt += 1
+        name = "build-$id-$attempt"
+    }
+    let dest = "$store/$name"
+    std.sys.Fs.create_dir_mode(dest, 0o700)?
+    errdefer { std.sys.Fs.remove_tree(dest) ?? () }
+    let summary = prepare(root, dest, compiler)?
+    let pending = "$store/.next-$name"
+    std.sys.Fs.symlink(name, pending)?
+    errdefer { std.sys.Fs.remove(pending) ?? () }
+    if !exists { std.sys.Fs.symlink(entry, link)? }
+    errdefer { if !exists { std.sys.Fs.remove(link) ?? () } }
+    std.sys.Fs.rename(pending, current)?
+    std.sys.Stdio.eprintln("\n$summary\nInstalled: ~/.local/bin/bfa")
+    let path = std.sys.Env.var("PATH") ?? ""
+    if !path.split(":").contains(bin) {
+        std.sys.Stdio.eprintln("Try: ~/.local/bin/bfa --help\nAdd $bin to PATH to use bfa from any folder.")
+    } else {
+        std.sys.Stdio.eprintln("Try: bfa --help")
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } {
+    try { install(std.os.args(), ".", .None)? } catch {
+        Problem { message } => { std.sys.Stdio.eprintln("BFA: $message"); return 1 },
+        std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("BFA: $path ($kind)"); return 1 },
+    }
+    0
+}

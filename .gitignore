@@ -1,5 +1,8 @@
 .blood/
 .DS_Store
+/bfa
 
 /advanced/wasmcalc/minutes.wasm
 /advanced/desktop/alerts-demo
+
+/bfa-install
