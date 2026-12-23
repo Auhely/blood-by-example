@@ -25,7 +25,7 @@ Whole minutes: 2
 
 ### Execute the export
 
-From this directory, use Node.js and `wasm-ld` on your PATH or set `BLOOD_WASM_LD` to its path. [check.mjs](check.mjs) exercises three inputs. The development build worked with LLD 19. The release build needs a linker compatible with the compiler’s ThinLTO output.
+From this directory, use Node.js and put `wasm-ld` on your PATH or set `BLOOD_WASM_LD` to its path. [check.mjs](check.mjs) checks the results for 59, 60 and 125 seconds.
 
 ```sh
 blood build wasmcalc --dev --target wasm32-unknown-unknown --emit cdylib -o minutes.wasm
@@ -35,6 +35,8 @@ node check.mjs
 ```text
 125 seconds -> 2 whole minutes
 ```
+
+For a release build, replace `--dev` with `--release` and run `node check.mjs` again. We tested `--dev` with LLD 19.1.7 and `--release` with LLD 22.1.8. If LLD 19 fails to read Blood’s ThinLTO output, switch to the newer linker.
 
 ### Try it
 

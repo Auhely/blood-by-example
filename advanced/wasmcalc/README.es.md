@@ -25,7 +25,7 @@ Whole minutes: 2
 
 ### Ejecuta la función exportada
 
-Desde esta carpeta, usa Node.js y `wasm-ld` en tu PATH o indica la ruta del enlazador en `BLOOD_WASM_LD`. [check.mjs](check.mjs) prueba tres entradas. La compilación de desarrollo funcionó con LLD 19. La de producción necesita un enlazador compatible con la salida ThinLTO del compilador.
+Desde esta carpeta, usa Node.js y asegúrate de que `wasm-ld` esté en el PATH o indica su ruta en `BLOOD_WASM_LD`. [check.mjs](check.mjs) comprueba los resultados para 59, 60 y 125 segundos.
 
 ```sh
 blood build wasmcalc --dev --target wasm32-unknown-unknown --emit cdylib -o minutes.wasm
@@ -35,6 +35,8 @@ node check.mjs
 ```text
 125 seconds -> 2 whole minutes
 ```
+
+Para compilar en modo de producción, sustituye `--dev` por `--release` y vuelve a ejecutar `node check.mjs`. Probamos `--dev` con LLD 19.1.7 y `--release` con LLD 22.1.8. Si LLD 19 falla al leer la salida ThinLTO de Blood, cambia al enlazador más reciente.
 
 ### Pruébalo
 
