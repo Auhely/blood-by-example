@@ -24,6 +24,12 @@ Añade cada lección al [catálogo](agents/index.json) con un identificador úni
 
 ### Advanced packages · Paquetes avanzados
 
-Keep advanced examples in standalone directories under `advanced/`. Document prerequisites in both guides, check in the dependency lockfile when present, and use a noninteractive default entry point. Keep live services optional. From the root, run `python3 agents/check.py advanced` with Python 3.9+ and Blood 0.0.19.
+Keep advanced examples in standalone directories under `advanced/`. Document prerequisites in both guides, check in the dependency lockfile when present, and use a noninteractive default entry point. Keep live services optional. From the root, run `blood run agents/check.blood -- advanced` with Blood 0.0.19.
 
-Los ejemplos avanzados viven en carpetas independientes dentro de `advanced/`. Documenta los requisitos en ambos idiomas, incluye el archivo de bloqueo de dependencias cuando exista y ofrece una entrada predeterminada sin interacción. Los servicios externos son opcionales. Desde la raíz, ejecuta `python3 agents/check.py advanced` con Python 3.9+ y Blood 0.0.19.
+Los ejemplos avanzados viven en carpetas independientes dentro de `advanced/`. Documenta los requisitos en ambos idiomas, incluye el archivo de bloqueo de dependencias cuando exista y ofrece una entrada predeterminada sin interacción. Los servicios externos son opcionales. Desde la raíz, ejecuta `blood run agents/check.blood -- advanced` con Blood 0.0.19.
+
+### Verifier · Verificador
+
+Use Blood for tooling. Keep other languages limited to interoperability lessons. To test the verifier itself, run `blood test verifier` inside `agents/`.
+
+Usa Blood para las herramientas del proyecto. Reserva los demás lenguajes para lecciones de interoperabilidad. Para probar el propio verificador, ejecuta `blood test verifier` dentro de `agents/`.

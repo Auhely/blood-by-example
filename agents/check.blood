@@ -1,0 +1,174 @@
+namespace verifier
+
+@derive(std.Json)
+struct Entry {
+    package: str,
+    intent: str,
+    intent_es: str,
+    concepts: Vec<str>,
+    source: str,
+    function: str,
+    cwd: str,
+    verify: str,
+    run: str,
+}
+
+@derive(std.Json)
+struct Catalog {
+    schema_version: u64,
+    blood_version: str,
+    examples: Vec<Entry>,
+}
+
+@derive(std.Show)
+struct Invalid { message: str }
+
+fn require(ok: bool, message: str) fails { Invalid } {
+    if !ok { fail Invalid { message: message.clone() } }
+}
+
+fn identifier(name: str) -> bool {
+    if name.is_empty() { return false }
+    for i in 0..name.len() {
+        let c = name.byte(i)
+        if std.text.is_ascii_lower(c) { continue }
+        if i == 0 || (c != "_".byte(0) && !std.text.is_ascii_digit(c)) { return false }
+    }
+    true
+}
+
+fn section(entry: Entry) -> str {
+    if entry.source.starts_with("examples/") { "examples" } else { "advanced" }
+}
+
+fn validate(entry: Entry) fails { Invalid } {
+    let name = entry.package
+    require(identifier(name), "Invalid package: $name")?
+    let group = section(entry)
+    let dir = "$group/$name"
+    let cwd = if group == "examples" { "." } else { dir.clone() }
+    require(entry.source == "$dir/main.blood" && entry.cwd == cwd, "$name: invalid source or cwd")?
+    require(!entry.intent.trim().is_empty() && !entry.intent_es.trim().is_empty()
+        && !entry.concepts.is_empty(), "$name: missing task metadata")?
+    require(identifier(entry.function), "$name: invalid function name")?
+    require(entry.verify == "blood test $name" && entry.run == "blood run $name.main",
+        "$name: invalid test or run command")?
+}
+
+// Check both tracks before starting any package, even for a filtered run.
+fn check_catalog(catalog: Catalog) needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    require(catalog.schema_version == 1, "Unsupported catalog schema")?
+    let names: Set<str> = Set.new()
+    let paths: Set<str> = Set.new()
+    for entry in catalog.examples {
+        validate(entry)?
+        require(names.insert(entry.package.clone()), "Duplicate package: ${entry.package}")?
+        require(paths.insert(entry.source.clone()), "Duplicate source: ${entry.source}")?
+    }
+    for group in ["examples", "advanced"] {
+        for child in std.sys.Fs.list(group)? {
+            if child.kind != .Dir { continue }
+            let file = "$group/${child.name}/main.blood"
+            if std.sys.Fs.exists(file)? {
+                require(paths.remove(file), "Missing catalog entry: $file")?
+            }
+        }
+    }
+    for path in paths.items_view() {
+        fail Invalid { message: "Missing source: $path" }
+    }
+}
+
+fn has_function(signatures: str, name: str, symbol: str) -> bool {
+    // The package-scoped map omits the namespace on public exports.
+    for line in signatures.lines() {
+        let decl = line.trim()
+        for prefix in ["fn $name.$symbol", "pub fn $name.$symbol", "pub fn $symbol"] {
+            if decl.starts_with("$prefix(") || decl.starts_with("$prefix<") { return true }
+        }
+    }
+    false
+}
+
+fn check_guide(path: str, guide: str, entry: Entry, output: str) fails { Invalid } {
+    let test_cmd = entry.verify
+    let run_cmd = entry.run
+    require(guide.contains("\n$test_cmd\n$run_cmd\n") || guide.contains("\n$run_cmd\n$test_cmd\n"),
+        "$path: commands differ")?
+    let marker = "\n```text\n"
+    let start = guide.find(marker) ?? guide.len()
+    require(start < guide.len(), "$path: missing output block")?
+    let body = start + marker.len()
+    let end = guide.find_from("\n```\n", body - 1) ?? guide.len()
+    require(end < guide.len(), "$path: unclosed output block")?
+    require(guide[body..end + 1] == output, "$path: output differs")?
+}
+
+// Pass a fixed executable and individual arguments, never a command from JSON.
+fn blood(cwd: str, args: Vec<str>) -> str needs { std.sys.Process, std.sys.Env }
+    fails { std.sys.IoError, Invalid } {
+    let cmd = std.sys.command("blood")
+    cmd.cwd = cwd.clone()
+    cmd.args = args.clone()
+    let env: Vec<str> = Vec.new()
+    for (key, value) in std.sys.Env.vars() {
+        if key != "BLOOD_NO_VERDICT_CACHE" { env.push("$key=$value") }
+    }
+    env.push("BLOOD_NO_VERDICT_CACHE=1")
+    cmd.env = .Some(move env)
+    let result = try { std.sys.Process.run(cmd)? } catch {
+        std.sys.Nonzero { output } => {
+            let command = std.text.join(args, " ")
+            fail Invalid { message: "$cwd: blood $command failed\n${output.stdout}${output.stderr}" }
+        },
+        _ => ?
+    }
+    result.stdout
+}
+
+fn verify(entry: Entry) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed, Invalid } {
+    let name = entry.package
+    let dir = "${section(entry)}/$name"
+    let cwd = entry.cwd
+    std.sys.Stdio.write_out("Checking $dir\n")?
+    if std.sys.Fs.exists("$dir/package.lock")? {
+        blood(cwd, ["pkg", "fetch", "--frozen"])?
+    }
+    let signatures = blood(cwd, ["map", "--sig", "$name.*"])?
+    require(has_function(signatures, name, entry.function), "$dir: unknown function ${entry.function}")?
+    blood(cwd, ["test", name.clone()])?
+    let output = blood(cwd, ["run", "$name.main"])?
+    for file in ["README.md", "README.es.md"] {
+        let path = "$dir/$file"
+        check_guide(path, std.sys.Fs.read_text(path)?, entry, output)?
+    }
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed, Invalid } {
+    let args = std.os.args()
+    let group = if args.is_empty() { "all" } else { args[0].clone() }
+    require(args.len() <= 1 && (group == "all" || group == "examples" || group == "advanced"),
+        "Usage: blood run agents/check.blood -- [all|examples|advanced]")?
+    let text = std.sys.Fs.read_text("agents/index.json")?
+    let catalog = try { std.json.decode<Catalog>(text)? } catch {
+        std.json.Bad { at, expected, .. } => {
+            fail Invalid { message: "agents/index.json at byte $at: expected $expected" }
+        },
+    }
+    check_catalog(catalog)?
+    let version = catalog.blood_version
+    let installed = blood(".", ["--version"])?
+    let fields = installed.trim().split(" ")
+    require(fields.len() >= 2 && fields[0] == "blood" && fields[1] == version,
+        "Expected Blood $version, got $installed")?
+    let count: u64 = 0
+    for entry in catalog.examples {
+        if group != "all" && section(entry) != group { continue }
+        verify(entry)?
+        count = count + 1
+    }
+    require(count > 0, "No packages selected")?
+    std.sys.Stdio.write_out("Verified $count packages with Blood $version\n")?
+}

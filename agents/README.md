@@ -12,7 +12,17 @@ BFA is the task index for Blood by Example. Use this index to locate a tested pa
 
 Try [deadline](../advanced/deadline/main.blood) for a timeout, [inventory](../advanced/inventory/main.blood) for in-memory SQLite or [modelcheck](../advanced/modelcheck/main.blood) for a finite-state invariant.
 
-From a trusted checkout, `python3 agents/check.py` uses Python 3.9+ and Blood to check symbols, tests and outputs across both tracks. Pass `examples` or `advanced` to select one. The optional window, live Redis connection and Wasm build are separate exercises.
+## Verify the catalog
+
+Run the [Blood verifier](check.blood) from the root of a trusted checkout. The first command runs both tracks. The other two select one track each.
+
+```sh
+blood run agents/check.blood
+blood run agents/check.blood -- examples
+blood run agents/check.blood -- advanced
+```
+
+The verifier checks the catalog against both directories before running the selected packages. It fetches locked dependencies, checks function names, runs tests without cached verdicts and compares each program’s output with both guides. A mismatch stops the run with a nonzero exit code. The optional window, live Redis connection and Wasm build are separate exercises.
 
 ## Look up a task
 

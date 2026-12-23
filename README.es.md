@@ -78,6 +78,6 @@ Cada ejemplo avanzado es un paquete independiente. [Consulta el índice avanzado
 
 ## Comprueba tu trabajo
 
-Ejecuta `blood check` y `blood test` en la raíz para las lecciones 01–20. Sigue cada lección avanzada desde su carpeta. Para verificar ambos recorridos con Python 3.9+ y Blood, ejecuta `python3 agents/check.py` en la raíz. Descarga las dependencias fijadas y ejecuta los programas, incluida una petición HTTP local y una función en C. Probado en macOS arm64.
+Ejecuta `blood check` y `blood test` en la raíz para las lecciones 01–20. Sigue cada lección avanzada desde su carpeta. Para verificar ambos recorridos con Blood, ejecuta `blood run agents/check.blood` en la raíz. Descarga las dependencias fijadas y ejecuta los programas, incluida una petición HTTP local y una función en C. Probado en macOS arm64.
 
 [Aporta una lección](CONTRIBUTING.md) · [Ejemplos oficiales](https://github.com/anomalyco/blood/tree/v0.0.19/examples) · [Licencia MIT](LICENSE)

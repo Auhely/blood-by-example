@@ -78,6 +78,6 @@ Each advanced example is a standalone package. [Open the advanced index](advance
 
 ## Verify your work
 
-Run `blood check` and `blood test` at the root for lessons 01–20. Follow each advanced lesson from its own directory. To verify both tracks with Python 3.9+ and Blood, run `python3 agents/check.py` from the root. This fetches locked dependencies and runs the programs, including a loopback HTTP exchange and a small C function. Tested on macOS arm64.
+Run `blood check` and `blood test` at the root for lessons 01–20. Follow each advanced lesson from its own directory. To verify both tracks with Blood, run `blood run agents/check.blood` from the root. This fetches locked dependencies and runs the programs, including a loopback HTTP exchange and a small C function. Tested on macOS arm64.
 
 [Contribute a lesson](CONTRIBUTING.md) · [Official examples](https://github.com/anomalyco/blood/tree/v0.0.19/examples) · [MIT license](LICENSE)

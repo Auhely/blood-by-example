@@ -1,0 +1,74 @@
+namespace verifier
+
+fn sample() -> Entry {
+    Entry {
+        package: "demo",
+        source: "examples/demo/main.blood",
+        cwd: ".",
+        intent: "Greet someone",
+        intent_es: "Saludar",
+        concepts: ["str"],
+        function: "greet",
+        verify: "blood test demo",
+        run: "blood run demo.main",
+    }
+}
+
+test "package names cannot supply flags or paths" {
+    assert identifier("demo_2")
+    assert !identifier("")
+    assert !identifier("--version")
+    assert !identifier("../demo")
+    assert !identifier("demo other")
+    assert !identifier("2demo")
+}
+
+test "each track has a fixed working directory" {
+    let entry = sample()
+    validate(entry)?
+    entry.source = "advanced/demo/main.blood"
+    assert (try validate(entry)).is_err()
+    entry.cwd = "advanced/demo"
+    validate(entry)?
+    entry.source = "other/demo/main.blood"
+    assert (try validate(entry)).is_err()
+}
+
+test "catalog commands and metadata must match the package" {
+    let entry = sample()
+    entry.intent_es = " "
+    assert (try validate(entry)).is_err()
+    entry = sample()
+    entry.verify = "blood test other"
+    assert (try validate(entry)).is_err()
+    entry = sample()
+    entry.run = "blood run demo.main -- extra"
+    assert (try validate(entry)).is_err()
+}
+
+test "signatures match qualified functions, generics and public exports" {
+    assert has_function("  fn demo.greet(x: str)", "demo", "greet")
+    assert has_function("fn demo.lookup<T: Copy>()", "demo", "lookup")
+    assert has_function("pub fn minutes(n: u32)", "wasmcalc", "minutes")
+    assert !has_function("fn demo.greeter()", "demo", "greet")
+    assert !has_function("fn other.greet()", "demo", "greet")
+}
+
+test "the first text block must match the entire stdout including newlines" {
+    let entry = sample()
+    let guide = "\nblood test demo\nblood run demo.main\n```text\nhola\n```\n```text\nhello\n```\n"
+    check_guide("guide", guide, entry, "hola\n")?
+    assert (try check_guide("guide", guide, entry, "hola")).is_err()
+    assert (try check_guide("guide", guide, entry, "hello\n")).is_err()
+    assert (try check_guide("guide", guide, entry, "hola\nextra\n")).is_err()
+}
+
+test "reversed command order works but incomplete guides fail" {
+    let entry = sample()
+    let commands = "\nblood run demo.main\nblood test demo\n"
+    let block = "```text\nhello\n```\n"
+    check_guide("guide", "$commands$block", entry, "hello\n")?
+    assert (try check_guide("guide", block, entry, "hello\n")).is_err()
+    assert (try check_guide("guide", commands, entry, "hello\n")).is_err()
+    assert (try check_guide("guide", "$commands```text\nhello\n", entry, "hello\n")).is_err()
+}

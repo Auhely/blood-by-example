@@ -10,7 +10,17 @@ Las [lecciones 01–20](../README.es.md) parten de la raíz. Las [lecciones 21�
 
 Consulta [deadline](../advanced/deadline/main.blood) para un plazo límite, [inventory](../advanced/inventory/main.blood) para SQLite en memoria o [modelcheck](../advanced/modelcheck/main.blood) para una regla que debe cumplirse en todos los estados alcanzables.
 
-En una copia de confianza, `python3 agents/check.py` usa Python 3.9+ y Blood para validar símbolos, pruebas y salidas. Añade `examples` o `advanced` para limitar el recorrido. La ventana opcional, la conexión real a Redis y la compilación Wasm se comprueban por separado.
+## Verifica el catálogo
+
+Ejecuta el [verificador en Blood](check.blood) desde la raíz de una copia de confianza. El primer comando recorre las dos rutas. Los otros dos permiten elegir una.
+
+```sh
+blood run agents/check.blood
+blood run agents/check.blood -- examples
+blood run agents/check.blood -- advanced
+```
+
+El verificador contrasta el catálogo con ambas carpetas antes de ejecutar los paquetes elegidos. Descarga las dependencias fijadas, comprueba los nombres de las funciones, ejecuta las pruebas sin reutilizar resultados y compara la salida de cada programa con ambas guías. Si encuentra una diferencia, se detiene con un código de error. La ventana opcional, la conexión real a Redis y la compilación Wasm se comprueban por separado.
 
 ## Busca por intención
 
