@@ -1,0 +1,987 @@
+{
+  "schema_version": 1,
+  "blood_version": "0.0.19",
+  "examples": [
+    {
+      "package": "hello",
+      "intent": "Format a greeting",
+      "intent_es": "Formatear un saludo",
+      "concepts": [
+        "str",
+        "interpolation",
+        "Stdio"
+      ],
+      "source": "examples/hello/main.blood",
+      "function": "greet",
+      "cwd": ".",
+      "verify": "blood test hello",
+      "run": "blood run hello.main",
+      "aliases": [
+        "hello world",
+        "print a greeting",
+        "say hello",
+        "hola mundo",
+        "imprimir un saludo",
+        "saludar por nombre"
+      ]
+    },
+    {
+      "package": "duration",
+      "intent": "Split a duration",
+      "intent_es": "Convertir segundos",
+      "concepts": [
+        "u64",
+        "tuple",
+        "division",
+        "remainder"
+      ],
+      "source": "examples/duration/main.blood",
+      "function": "split_time",
+      "cwd": ".",
+      "verify": "blood test duration",
+      "run": "blood run duration.main",
+      "aliases": [
+        "convert seconds to minutes",
+        "split minutes and seconds",
+        "integer division with remainder",
+        "convertir segundos a minutos",
+        "pasar segundos a minutos",
+        "división entera con resto"
+      ]
+    },
+    {
+      "package": "latency",
+      "intent": "Test a threshold",
+      "intent_es": "Probar un umbral",
+      "concepts": [
+        "if",
+        "threshold",
+        "boundary"
+      ],
+      "source": "examples/latency/main.blood",
+      "function": "classify",
+      "cwd": ".",
+      "verify": "blood test latency",
+      "run": "blood run latency.main",
+      "aliases": [
+        "check response time",
+        "classify network latency",
+        "fast or slow",
+        "medir el tiempo de respuesta",
+        "clasificar la latencia de red",
+        "rápido o lento"
+      ]
+    },
+    {
+      "package": "hours",
+      "intent": "Check a time window",
+      "intent_es": "Validar un horario",
+      "concepts": [
+        "bool",
+        "range",
+        "&&"
+      ],
+      "source": "examples/hours/main.blood",
+      "function": "is_open",
+      "cwd": ".",
+      "verify": "blood test hours",
+      "run": "blood run hours.main",
+      "aliases": [
+        "opening hours",
+        "check if open",
+        "closing time",
+        "horario de apertura",
+        "saber si está abierto",
+        "hora de cierre"
+      ]
+    },
+    {
+      "package": "retries",
+      "intent": "Stop on success",
+      "intent_es": "Detener reintentos",
+      "concepts": [
+        "break",
+        "loop",
+        "attempts"
+      ],
+      "source": "examples/retries/main.blood",
+      "function": "attempts",
+      "cwd": ".",
+      "verify": "blood test retries",
+      "run": "blood run retries.main",
+      "aliases": [
+        "retry until success",
+        "stop after the first success",
+        "count attempts",
+        "reintentar hasta que funcione",
+        "dejar de reintentar tras el primer éxito",
+        "contar intentos"
+      ]
+    },
+    {
+      "package": "labels",
+      "intent": "Skip empty fields",
+      "intent_es": "Omitir campos vacíos",
+      "concepts": [
+        "split",
+        "trim",
+        "continue"
+      ],
+      "source": "examples/labels/main.blood",
+      "function": "count_labels",
+      "cwd": ".",
+      "verify": "blood test labels",
+      "run": "blood run labels.main",
+      "aliases": [
+        "ignore blank fields",
+        "trim whitespace",
+        "split a comma separated string",
+        "ignorar campos en blanco",
+        "quitar espacios",
+        "separar una cadena por comas"
+      ]
+    },
+    {
+      "package": "queue",
+      "intent": "Filter in order",
+      "intent_es": "Filtrar en orden",
+      "concepts": [
+        "Vec",
+        "push",
+        "filter"
+      ],
+      "source": "examples/queue/main.blood",
+      "function": "pending",
+      "cwd": ".",
+      "verify": "blood test queue",
+      "run": "blood run queue.main",
+      "aliases": [
+        "filter pending jobs",
+        "preserve queue order",
+        "unfinished tasks",
+        "filtrar trabajos pendientes",
+        "mantener el orden de la cola",
+        "tareas pendientes"
+      ]
+    },
+    {
+      "package": "devices",
+      "intent": "Deduplicate IDs",
+      "intent_es": "Contar equipos únicos",
+      "concepts": [
+        "Map",
+        "deduplication"
+      ],
+      "source": "examples/devices/main.blood",
+      "function": "count_devices",
+      "cwd": ".",
+      "verify": "blood test devices",
+      "run": "blood run devices.main",
+      "aliases": [
+        "remove duplicates",
+        "count unique devices",
+        "deduplicate alerts by id",
+        "eliminar duplicados",
+        "contar dispositivos distintos",
+        "agrupar alertas por identificador",
+        "quitar duplicados",
+        "deduplicar por id",
+        "remove duplicate ids"
+      ]
+    },
+    {
+      "package": "tickets",
+      "intent": "Choose a default",
+      "intent_es": "Aplicar un valor por defecto",
+      "concepts": [
+        "struct",
+        "default"
+      ],
+      "source": "examples/tickets/main.blood",
+      "function": "priority",
+      "cwd": ".",
+      "verify": "blood test tickets",
+      "run": "blood run tickets.main",
+      "aliases": [
+        "set a default value",
+        "new ticket priority",
+        "struct defaults",
+        "establecer valores predeterminados",
+        "prioridad de un ticket nuevo",
+        "valor por defecto en una estructura"
+      ]
+    },
+    {
+      "package": "states",
+      "intent": "Model states",
+      "intent_es": "Representar estados",
+      "concepts": [
+        "enum",
+        "match"
+      ],
+      "source": "examples/states/main.blood",
+      "function": "describe",
+      "cwd": ".",
+      "verify": "blood test states",
+      "run": "blood run states.main",
+      "aliases": [
+        "track a shipment",
+        "match an enum",
+        "delivery status",
+        "seguir un envío",
+        "comparar estados de una enumeración",
+        "estado de entrega"
+      ]
+    },
+    {
+      "package": "copy",
+      "intent": "Keep a snapshot",
+      "intent_es": "Conservar una copia",
+      "concepts": [
+        "clone",
+        "move",
+        "ownership"
+      ],
+      "source": "examples/copy/main.blood",
+      "function": "publish",
+      "cwd": ".",
+      "verify": "blood test copy",
+      "run": "blood run copy.main",
+      "aliases": [
+        "clone a value",
+        "keep the original",
+        "copy without moving",
+        "clonar un valor",
+        "conservar el original",
+        "copiar sin mover"
+      ]
+    },
+    {
+      "package": "unread",
+      "intent": "Mutate a counter",
+      "intent_es": "Reiniciar un contador",
+      "concepts": [
+        "mut",
+        "borrow"
+      ],
+      "source": "examples/unread/main.blood",
+      "function": "take_count",
+      "cwd": ".",
+      "verify": "blood test unread",
+      "run": "blood run unread.main",
+      "aliases": [
+        "reset a counter",
+        "borrow a mutable variable",
+        "mark messages as read",
+        "poner un contador a cero",
+        "préstamo mutable",
+        "marcar mensajes como leídos"
+      ]
+    },
+    {
+      "package": "search",
+      "intent": "Find an available slot",
+      "intent_es": "Buscar un puesto libre",
+      "concepts": [
+        "Option",
+        "Some",
+        "None"
+      ],
+      "source": "examples/search/main.blood",
+      "function": "first_free",
+      "cwd": ".",
+      "verify": "blood test search",
+      "run": "blood run search.main",
+      "aliases": [
+        "find a free slot",
+        "handle missing values",
+        "return early",
+        "encontrar un lugar disponible",
+        "manejar valores ausentes",
+        "retorno anticipado"
+      ]
+    },
+    {
+      "package": "quantities",
+      "intent": "Detect missing input",
+      "intent_es": "Distinguir campos vacíos",
+      "concepts": [
+        "parse_u64",
+        "fails",
+        "catch"
+      ],
+      "source": "examples/quantities/main.blood",
+      "function": "quantity",
+      "cwd": ".",
+      "verify": "blood test quantities",
+      "run": "blood run quantities.main",
+      "aliases": [
+        "parse a number",
+        "handle invalid input",
+        "catch a typed error",
+        "convertir texto a número",
+        "manejar una entrada inválida",
+        "capturar un error tipado",
+        "manejar errores de conversión",
+        "error handling"
+      ]
+    },
+    {
+      "package": "percent",
+      "intent": "Restrict a number",
+      "intent_es": "Acotar un número",
+      "concepts": [
+        "refinement",
+        "check",
+        "Option"
+      ],
+      "source": "examples/percent/main.blood",
+      "function": "label",
+      "cwd": ".",
+      "verify": "blood test percent",
+      "run": "blood run percent.main",
+      "aliases": [
+        "validate a percentage",
+        "restrict a value to a range",
+        "refined type",
+        "validar un porcentaje",
+        "limitar un valor a un rango",
+        "tipo refinado"
+      ]
+    },
+    {
+      "package": "pagesize",
+      "intent": "Replace disk I/O",
+      "intent_es": "Simular archivos",
+      "concepts": [
+        "MemFs",
+        "Fs",
+        "needs",
+        "provide"
+      ],
+      "source": "examples/pagesize/main.blood",
+      "function": "setting",
+      "cwd": ".",
+      "verify": "blood test pagesize",
+      "run": "blood run pagesize.main",
+      "aliases": [
+        "test without touching disk",
+        "in memory file system",
+        "mock file access",
+        "probar archivos sin tocar el disco",
+        "sistema de archivos en memoria",
+        "simular el acceso a un archivo",
+        "read a file in memory",
+        "leer un archivo en memoria",
+        "escribir sin usar el disco"
+      ]
+    },
+    {
+      "package": "readings",
+      "intent": "Decode JSON",
+      "intent_es": "Leer JSON",
+      "concepts": [
+        "Json",
+        "derive",
+        "decode",
+        "encode"
+      ],
+      "source": "examples/readings/main.blood",
+      "function": "summary",
+      "cwd": ".",
+      "verify": "blood test readings",
+      "run": "blood run readings.main",
+      "aliases": [
+        "serialize and deserialize json",
+        "encode a reading",
+        "parse json data",
+        "serializar y deserializar json",
+        "codificar una lectura",
+        "leer datos json"
+      ]
+    },
+    {
+      "package": "clock",
+      "intent": "Test a deadline",
+      "intent_es": "Probar un vencimiento",
+      "concepts": [
+        "Clock.Fixed",
+        "deadline"
+      ],
+      "source": "examples/clock/main.blood",
+      "function": "expired",
+      "cwd": ".",
+      "verify": "blood test clock",
+      "run": "blood run clock.main",
+      "aliases": [
+        "fake clock",
+        "freeze time",
+        "check if a deadline expired",
+        "reloj simulado",
+        "congelar el tiempo",
+        "comprobar si venció un plazo"
+      ]
+    },
+    {
+      "package": "parallel",
+      "intent": "Wait for both",
+      "intent_es": "Esperar ambas tareas",
+      "concepts": [
+        "all",
+        "concurrency",
+        "SimClock"
+      ],
+      "source": "examples/parallel/main.blood",
+      "function": "report",
+      "cwd": ".",
+      "verify": "blood test parallel",
+      "run": "blood run parallel.main",
+      "aliases": [
+        "wait for both tasks",
+        "run two tasks concurrently",
+        "wait for all results",
+        "esperar las dos tareas",
+        "cómo espero ambos resultados",
+        "ejecutar dos tareas en paralelo",
+        "concurrencia de tareas",
+        "esperar a que terminen las dos tareas",
+        "wait for concurrent tasks"
+      ]
+    },
+    {
+      "package": "replicas",
+      "intent": "First success",
+      "intent_es": "Primera respuesta válida",
+      "concepts": [
+        "race_ok",
+        "race",
+        "concurrency",
+        "SimClock"
+      ],
+      "source": "examples/replicas/main.blood",
+      "function": "first_success",
+      "cwd": ".",
+      "verify": "blood test replicas",
+      "run": "blood run replicas.main",
+      "aliases": [
+        "get the first successful response",
+        "first available server",
+        "first valid reply",
+        "fastest server fails",
+        "fall back to a backup",
+        "primer servidor disponible",
+        "obtener la primera respuesta correcta",
+        "cómo obtengo una respuesta válida",
+        "si falla el servidor más rápido",
+        "usar el servidor de respaldo",
+        "concurrencia entre servidores",
+        "buscar el primer servidor que responda",
+        "primer resultado exitoso",
+        "fallback server",
+        "first server to respond successfully",
+        "first successful result"
+      ]
+    },
+    {
+      "package": "hotkey",
+      "intent": "Build a one-slot generic cache",
+      "intent_es": "Crear una caché genérica de una entrada",
+      "concepts": [
+        "generic",
+        "Cache",
+        "Copy",
+        "Option"
+      ],
+      "source": "advanced/hotkey/main.blood",
+      "function": "lookup",
+      "cwd": "advanced/hotkey",
+      "verify": "blood test hotkey",
+      "run": "blood run hotkey.main",
+      "aliases": [
+        "generic cache lookup",
+        "cache hit or miss",
+        "cache a single value",
+        "buscar una clave en caché",
+        "acierto o fallo de caché",
+        "guardar un valor en caché"
+      ]
+    },
+    {
+      "package": "pipeline",
+      "intent": "Chain validation and pricing",
+      "intent_es": "Encadenar validación y cálculo de precios",
+      "concepts": [
+        "Result",
+        "propagation",
+        "validation"
+      ],
+      "source": "advanced/pipeline/main.blood",
+      "function": "total",
+      "cwd": "advanced/pipeline",
+      "verify": "blood test pipeline",
+      "run": "blood run pipeline.main",
+      "aliases": [
+        "chain operations",
+        "propagate an error",
+        "validate an order before pricing",
+        "encadenar operaciones",
+        "propagar un error",
+        "validar un pedido antes de calcular el precio"
+      ]
+    },
+    {
+      "package": "auditlog",
+      "intent": "Choose a logging policy",
+      "intent_es": "Elegir cómo registrar eventos",
+      "concepts": [
+        "service",
+        "layer",
+        "Logger",
+        "provide"
+      ],
+      "source": "advanced/auditlog/main.blood",
+      "function": "started",
+      "cwd": "advanced/auditlog",
+      "verify": "blood test auditlog",
+      "run": "blood run auditlog.main",
+      "aliases": [
+        "log an event",
+        "switch logging layers",
+        "disable logs",
+        "registrar un evento",
+        "cambiar la capa de registro",
+        "desactivar los registros"
+      ]
+    },
+    {
+      "package": "injection",
+      "intent": "Inject a stock provider",
+      "intent_es": "Inyectar un proveedor de existencias",
+      "concepts": [
+        "injection",
+        "Stock",
+        "provide",
+        "service"
+      ],
+      "source": "advanced/injection/main.blood",
+      "function": "can_ship",
+      "cwd": "advanced/injection",
+      "verify": "blood test injection",
+      "run": "blood run injection.main",
+      "aliases": [
+        "dependency injection",
+        "mock a service",
+        "check stock availability",
+        "inyección de dependencias",
+        "simular un servicio",
+        "comprobar disponibilidad de existencias"
+      ]
+    },
+    {
+      "package": "paging",
+      "intent": "Test a pagination property",
+      "intent_es": "Probar una propiedad de paginación",
+      "concepts": [
+        "property",
+        "testing",
+        "Tape",
+        "seed",
+        "pagination"
+      ],
+      "source": "advanced/paging/main.blood",
+      "function": "pages",
+      "cwd": "advanced/paging",
+      "verify": "blood test paging",
+      "run": "blood run paging.main",
+      "aliases": [
+        "property based testing",
+        "generate test inputs",
+        "calculate page count",
+        "pruebas basadas en propiedades",
+        "generar casos de prueba",
+        "calcular el número de páginas"
+      ]
+    },
+    {
+      "package": "deadline",
+      "intent": "Limit a request with a timeout",
+      "intent_es": "Poner un límite de tiempo a una solicitud",
+      "concepts": [
+        "with_timeout",
+        "cancellation",
+        "PoolTasks",
+        "SimClock"
+      ],
+      "source": "advanced/deadline/main.blood",
+      "function": "fetch",
+      "cwd": "advanced/deadline",
+      "verify": "blood test deadline",
+      "run": "blood run deadline.main",
+      "aliases": [
+        "cancel a slow request",
+        "request takes too long",
+        "set a time limit",
+        "cancelación de tareas",
+        "cancelar una petición lenta",
+        "cómo cancelo una solicitud si tarda demasiado",
+        "tiempo de espera agotado"
+      ]
+    },
+    {
+      "package": "backoff",
+      "intent": "Cap exponential retry delays",
+      "intent_es": "Limitar la espera entre reintentos",
+      "concepts": [
+        "retry",
+        "exponential",
+        "backoff",
+        "cap"
+      ],
+      "source": "advanced/backoff/main.blood",
+      "function": "delay_ms",
+      "cwd": "advanced/backoff",
+      "verify": "blood test backoff",
+      "run": "blood run backoff.main",
+      "aliases": [
+        "exponential backoff",
+        "wait between retries",
+        "limit the retry delay",
+        "espera exponencial",
+        "esperar entre reintentos",
+        "limitar el retraso al reintentar",
+        "reintentos exponenciales",
+        "exponential retries"
+      ]
+    },
+    {
+      "package": "workers",
+      "intent": "Process a batch with a worker pool",
+      "intent_es": "Procesar un lote con un grupo de trabajadores",
+      "concepts": [
+        "par_map",
+        "PoolTasks",
+        "workers",
+        "concurrency"
+      ],
+      "source": "advanced/workers/main.blood",
+      "function": "capped",
+      "cwd": "advanced/workers",
+      "verify": "blood test workers",
+      "run": "blood run workers.main",
+      "aliases": [
+        "process jobs in parallel",
+        "parallel batch processing",
+        "preserve result order",
+        "procesar trabajos en paralelo",
+        "cómo proceso lotes en paralelo",
+        "mantener el orden de los resultados",
+        "concurrencia por lotes",
+        "procesamiento paralelo",
+        "concurrent jobs"
+      ]
+    },
+    {
+      "package": "bucket",
+      "intent": "Limit bursts with a token bucket",
+      "intent_es": "Limitar ráfagas con un cubo de fichas",
+      "concepts": [
+        "rate-limit",
+        "token-bucket",
+        "mut"
+      ],
+      "source": "advanced/bucket/main.blood",
+      "function": "allow",
+      "cwd": "advanced/bucket",
+      "verify": "blood test bucket",
+      "run": "blood run bucket.main",
+      "aliases": [
+        "rate limiting",
+        "limit requests per second",
+        "throttle traffic bursts",
+        "limitar peticiones por segundo",
+        "límite de solicitudes",
+        "controlar ráfagas de tráfico"
+      ]
+    },
+    {
+      "package": "breaker",
+      "intent": "Recover a circuit breaker",
+      "intent_es": "Recuperar un circuito tras varios fallos",
+      "concepts": [
+        "circuit-breaker",
+        "enum",
+        "recovery"
+      ],
+      "source": "advanced/breaker/main.blood",
+      "function": "step",
+      "cwd": "advanced/breaker",
+      "verify": "blood test breaker",
+      "run": "blood run breaker.main",
+      "aliases": [
+        "circuit breaker pattern",
+        "stop after consecutive failures",
+        "recover after a cooldown",
+        "patrón de cortacircuitos",
+        "detener tras fallos consecutivos",
+        "recuperar el servicio después de una pausa"
+      ]
+    },
+    {
+      "package": "healthcheck",
+      "locked": true,
+      "intent": "Serve one local HTTP request",
+      "intent_es": "Servir una petición HTTP local",
+      "concepts": [
+        "HTTP",
+        "server",
+        "localhost",
+        "TCP",
+        "GET"
+      ],
+      "source": "advanced/healthcheck/main.blood",
+      "function": "exchange",
+      "cwd": "advanced/healthcheck",
+      "verify": "blood test healthcheck",
+      "run": "blood run healthcheck.main",
+      "aliases": [
+        "local web server",
+        "http health check",
+        "serve a request on localhost",
+        "servidor web local",
+        "comprobar la salud de un servicio",
+        "atender una petición en localhost"
+      ]
+    },
+    {
+      "package": "restapi",
+      "locked": true,
+      "intent": "Route a REST request to a JSON response",
+      "intent_es": "Responder a una ruta REST con JSON",
+      "concepts": [
+        "HTTP",
+        "REST",
+        "routes",
+        "JSON"
+      ],
+      "source": "advanced/restapi/main.blood",
+      "function": "route",
+      "cwd": "advanced/restapi",
+      "verify": "blood test restapi",
+      "run": "blood run restapi.main",
+      "aliases": [
+        "rest api endpoint",
+        "route an http request",
+        "return a json response",
+        "ruta de una api rest",
+        "procesar una petición http",
+        "devolver una respuesta json"
+      ]
+    },
+    {
+      "package": "wsframes",
+      "locked": true,
+      "intent": "Decode a WebSocket frame",
+      "intent_es": "Decodificar una trama WebSocket",
+      "concepts": [
+        "WebSocket",
+        "frame",
+        "streaming",
+        "limit"
+      ],
+      "source": "advanced/wsframes/main.blood",
+      "function": "inspect",
+      "cwd": "advanced/wsframes",
+      "verify": "blood test wsframes",
+      "run": "blood run wsframes.main",
+      "aliases": [
+        "parse websocket frames",
+        "detect incomplete messages",
+        "limit frame size",
+        "leer tramas websocket",
+        "detectar mensajes incompletos",
+        "limitar el tamaño de una trama"
+      ]
+    },
+    {
+      "package": "inventory",
+      "locked": true,
+      "intent": "Query SQLite inventory in memory",
+      "intent_es": "Consultar inventario en SQLite en memoria",
+      "concepts": [
+        "SQLite",
+        "bsqlite",
+        "SQL",
+        "MemFs"
+      ],
+      "source": "advanced/inventory/main.blood",
+      "function": "available",
+      "cwd": "advanced/inventory",
+      "verify": "blood test inventory",
+      "run": "blood run inventory.main",
+      "aliases": [
+        "in memory database",
+        "store data in sqlite",
+        "query stock with sql",
+        "base de datos en memoria",
+        "guardar datos temporalmente en sqlite",
+        "consultar existencias con sql",
+        "consultar una base de datos",
+        "sqlite en memoria",
+        "create a table",
+        "crear una tabla"
+      ]
+    },
+    {
+      "package": "redisclient",
+      "locked": true,
+      "intent": "Inspect a Redis client request",
+      "intent_es": "Inspeccionar una petición de Redis",
+      "concepts": [
+        "Redis",
+        "RESP",
+        "client",
+        "PING"
+      ],
+      "source": "advanced/redisclient/main.blood",
+      "function": "ping",
+      "cwd": "advanced/redisclient",
+      "verify": "blood test redisclient",
+      "run": "blood run redisclient.main",
+      "aliases": [
+        "ping a redis server",
+        "encode a redis command",
+        "inspect a resp request",
+        "hacer ping a redis",
+        "codificar un comando redis",
+        "consultar un servidor redis"
+      ]
+    },
+    {
+      "package": "panel",
+      "intent": "Render a terminal dashboard",
+      "intent_es": "Dibujar un panel de terminal",
+      "concepts": [
+        "terminal",
+        "dashboard",
+        "ASCII",
+        "rendering"
+      ],
+      "source": "advanced/panel/main.blood",
+      "function": "bar",
+      "cwd": "advanced/panel",
+      "verify": "blood test panel",
+      "run": "blood run panel.main",
+      "aliases": [
+        "terminal progress bar",
+        "draw a cpu meter",
+        "ascii dashboard",
+        "barra de progreso en consola",
+        "mostrar el uso de cpu",
+        "panel de texto"
+      ]
+    },
+    {
+      "package": "desktop",
+      "locked": true,
+      "intent": "Build a native desktop switch",
+      "intent_es": "Crear un interruptor de escritorio nativo",
+      "concepts": [
+        "native",
+        "ui.app",
+        "switch",
+        "state"
+      ],
+      "source": "advanced/desktop/main.blood",
+      "function": "toggle",
+      "cwd": "advanced/desktop",
+      "verify": "blood test desktop",
+      "run": "blood run desktop.main",
+      "aliases": [
+        "native gui window",
+        "toggle a switch",
+        "handle a click",
+        "interfaz gráfica nativa",
+        "crear una ventana",
+        "manejar el clic de un interruptor"
+      ]
+    },
+    {
+      "package": "wasmcalc",
+      "intent": "Call a Blood function from WebAssembly",
+      "intent_es": "Llamar a una función de Blood desde WebAssembly",
+      "concepts": [
+        "WebAssembly",
+        "wasm32",
+        "export",
+        "Node"
+      ],
+      "source": "advanced/wasmcalc/main.blood",
+      "function": "minutes",
+      "cwd": "advanced/wasmcalc",
+      "verify": "blood test wasmcalc",
+      "run": "blood run wasmcalc.main",
+      "aliases": [
+        "compile to wasm",
+        "export a function to javascript",
+        "run blood in node",
+        "compilar a wasm",
+        "exportar una función a javascript",
+        "ejecutar blood desde node"
+      ]
+    },
+    {
+      "package": "cbridge",
+      "intent": "Link Blood with C",
+      "intent_es": "Enlazar Blood con C",
+      "concepts": [
+        "C",
+        "FFI",
+        "extern",
+        "service",
+        "ABI"
+      ],
+      "source": "advanced/cbridge/main.blood",
+      "function": "double",
+      "cwd": "advanced/cbridge",
+      "verify": "blood test cbridge",
+      "run": "blood run cbridge.main",
+      "aliases": [
+        "call an external function written in C",
+        "foreign function interface",
+        "link native C code",
+        "llamar a una función externa escrita en C",
+        "interoperabilidad con C",
+        "enlazar código nativo",
+        "calling C functions from Blood",
+        "usar una biblioteca de C",
+        "cómo llamo a una función de C",
+        "call a C function",
+        "llamar a una función de C",
+        "call C from Blood"
+      ]
+    },
+    {
+      "package": "modelcheck",
+      "intent": "Check a double-booking invariant",
+      "intent_es": "Verificar una regla contra la doble reserva",
+      "concepts": [
+        "model-checking",
+        "state-space",
+        "invariant"
+      ],
+      "source": "advanced/modelcheck/main.blood",
+      "function": "explore",
+      "cwd": "advanced/modelcheck",
+      "verify": "blood test modelcheck",
+      "run": "blood run modelcheck.main",
+      "aliases": [
+        "prevent double booking",
+        "explore reachable states",
+        "check an invariant",
+        "evitar una doble reserva",
+        "explorar estados alcanzables",
+        "comprobar una invariante"
+      ]
+    }
+  ]
+}
