@@ -1,0 +1,24 @@
+namespace latency
+
+fn classify(ms: u64) -> str {
+    if ms < 100 { "fast" } else { "slow" }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for ms in [99u64, 100, 101] {
+        let label = classify(ms)
+        std.sys.Stdio.write_out("${ms} ms -> ${label}\n")?
+    }
+}
+
+test "below the threshold" {
+    assert classify(99) == "fast"
+}
+
+test "exactly at the threshold" {
+    assert classify(100) == "slow"
+}
+
+test "above the threshold" {
+    assert classify(101) == "slow"
+}

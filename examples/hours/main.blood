@@ -1,0 +1,22 @@
+namespace hours
+
+fn is_open(hour: u64) -> bool {
+    hour >= 9 && hour < 17
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for hour in [8u64, 9, 16, 17] {
+        let status = if is_open(hour) { "open" } else { "closed" }
+        std.sys.Stdio.write_out("${hour}h -> ${status}\n")?
+    }
+}
+
+test "opening hour is included" {
+    assert !is_open(8)
+    assert is_open(9)
+}
+
+test "closing hour is excluded" {
+    assert is_open(16)
+    assert !is_open(17)
+}

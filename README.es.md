@@ -1,0 +1,72 @@
+# Blood by Example
+
+[English](README.md) · **Español**
+
+Aprende [Blood](https://github.com/anomalyco/blood) con 20 programas breves de [Auhely Labs](https://github.com/Auhely). Predice la salida, ejecuta el código y cambia una cosa. Cada lección incluye pruebas y un reto.
+
+**[Empieza con un saludo](examples/hello/README.es.md)** · [Cuenta equipos distintos](examples/devices/README.es.md) · [Simula el fallo de un servidor](examples/replicas/README.es.md)
+
+## Ejecuta tu primer ejemplo
+
+Usa [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) en el PATH. Blood está en prealfa y otras versiones pueden comportarse de forma distinta.
+
+```sh
+git clone https://github.com/Auhely/blood-by-example.git
+cd blood-by-example
+blood --version
+blood run hello.main
+blood test hello
+```
+
+Verás `Hello, Barranquilla!` y una prueba superada. Ejecuta los comandos de las lecciones desde la raíz del repositorio.
+
+## Primeros programas
+
+| # | Lección | Concepto |
+| --- | --- | --- |
+| 01 | [¿A quién saludamos?](examples/hello/README.es.md) | Funciones y cadenas |
+| 02 | [¿Cuánto duran 125 segundos?](examples/duration/README.es.md) | Tuplas y división |
+| 03 | [¿100 ms es rápido o lento?](examples/latency/README.es.md) | Condiciones y límites |
+| 04 | [¿Puedes entrar a la hora de cierre?](examples/hours/README.es.md) | Lógica booleana |
+
+## Bucles y colecciones
+
+| # | Lección | Concepto |
+| --- | --- | --- |
+| 05 | [¿Cuándo dejamos de reintentar?](examples/retries/README.es.md) | Bucles y `break` |
+| 06 | [¿Qué etiquetas están vacías?](examples/labels/README.es.md) | Cadenas y `continue` |
+| 07 | [¿Qué trabajos quedan pendientes?](examples/queue/README.es.md) | Vectores y filtros |
+| 08 | [¿Por qué 202 alertas corresponden a 200 equipos?](examples/devices/README.es.md) | Mapas y claves únicas |
+
+## Modelado de datos y propiedad
+
+| # | Lección | Concepto |
+| --- | --- | --- |
+| 09 | [¿Qué prioridad recibe un ticket nuevo?](examples/tickets/README.es.md) | Valores por defecto en estructuras |
+| 10 | [¿Ya llegó el paquete?](examples/states/README.es.md) | Enumeraciones y `match` |
+| 11 | [¿Podemos conservar el borrador original?](examples/copy/README.es.md) | Propiedad y `clone` |
+| 12 | [¿Cuántos mensajes marcamos como leídos?](examples/unread/README.es.md) | Préstamos mutables |
+
+## Datos ausentes, errores y archivos
+
+| # | Lección | Concepto |
+| --- | --- | --- |
+| 13 | [¿Está libre el puesto cero o no hay cupo?](examples/search/README.es.md) | `Option` y retorno anticipado |
+| 14 | [¿Una cantidad vacía equivale a cero?](examples/quantities/README.es.md) | Errores tipados y `catch` |
+| 15 | [¿Qué pasa al llegar al 101 por ciento?](examples/percent/README.es.md) | Tipos refinados |
+| 16 | [¿Cómo probamos un archivo sin tocar el disco?](examples/pagesize/README.es.md) | Efectos y `MemFs` |
+
+## JSON, relojes y concurrencia
+
+| # | Lección | Concepto |
+| --- | --- | --- |
+| 17 | [¿Qué conserva una lectura al pasar por JSON?](examples/readings/README.es.md) | JSON y `@derive` |
+| 18 | [¿El plazo vence justo al llegar la hora?](examples/clock/README.es.md) | Relojes fijos |
+| 19 | [¿Qué resultado va primero si necesitamos ambos?](examples/parallel/README.es.md) | Tareas concurrentes con `all` |
+| 20 | [¿Y si falla el servidor más rápido?](examples/replicas/README.es.md) | `race` y `race_ok` |
+
+## Comprueba los 20 ejemplos
+
+Ejecuta `blood check` y `blood test`. Los ejemplos usan solo la biblioteca estándar y datos sintéticos. El ejercicio de archivos funciona en memoria y los de concurrencia simulan el tiempo. Probado en macOS arm64.
+
+[Aporta una lección](CONTRIBUTING.md) · [Ejemplos oficiales](https://github.com/anomalyco/blood/tree/v0.0.19/examples) · [Licencia MIT](LICENSE)

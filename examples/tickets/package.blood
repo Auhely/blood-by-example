@@ -1,0 +1,4 @@
+Package {
+    name: "tickets"
+    entry: "tickets.main"
+}

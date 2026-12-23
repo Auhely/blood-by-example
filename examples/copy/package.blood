@@ -1,0 +1,4 @@
+Package {
+    name: "copy"
+    entry: "copy.main"
+}

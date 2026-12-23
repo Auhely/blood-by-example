@@ -1,0 +1,29 @@
+namespace devices
+
+fn count_devices(events: [u64]) -> u64 {
+    let seen = Map.new<u64, bool>()
+    for device in events {
+        seen.insert(device, true)
+    }
+    seen.len()
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let events = Vec.new<u64>()
+    for id in 0..200u64 { events.push(id) }
+    events.push(7)
+    events.push(42)
+    let count = count_devices(events)
+    std.sys.Stdio.write_out("${events.len()} events, ${count} unique devices\n")?
+}
+
+test "a repeated notification counts once" {
+    assert count_devices([11u64, 11, 21]) == 2
+}
+test "order does not matter" {
+    assert count_devices([21u64, 11, 21]) == count_devices([11u64, 21, 21])
+}
+test "no events" {
+    let empty = Vec.new<u64>()
+    assert count_devices(empty) == 0
+}

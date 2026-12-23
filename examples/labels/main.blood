@@ -1,0 +1,24 @@
+namespace labels
+
+fn count_labels(line: str) -> u64 {
+    let count = 0u64
+    for field in line.split(",") {
+        if field.trim() == "" { continue }
+        count += 1
+    }
+    count
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let count = count_labels("red,  , blue,, green")
+    std.sys.Stdio.write_out("${count} labels\n")?
+}
+
+test "skip empty fields and spaces" {
+    assert count_labels(" ,,\t,") == 0
+    assert count_labels("") == 0
+}
+
+test "repeated labels still count" {
+    assert count_labels("red,red,blue") == 3
+}

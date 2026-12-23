@@ -1,0 +1,69 @@
+namespace replicas
+
+enum Failure { Unavailable }
+
+fn request(label: str, ms: i64, ok: bool) -> str
+    needs { std.tasks.Tasks } fails { std.tasks.Cancelled, Failure } {
+    std.tasks.sleep(std.time.millis(ms))?
+    if !ok { fail .Unavailable }
+    label.clone()
+}
+
+// First completed request, even if it failed.
+fn first_reply(primary_ok: bool, backup_ok: bool) -> str
+    needs { std.tasks.Tasks } fails { std.tasks.Cancelled, Failure } {
+    race {
+        request("primary", 5, primary_ok)?,
+        request("backup", 25, backup_ok)?,
+    }
+}
+
+// First successful request. If both fail, report the failure.
+fn first_success(primary_ok: bool, backup_ok: bool) -> str
+    needs { std.tasks.Tasks } fails { std.tasks.Cancelled, Failure } {
+    race_ok {
+        request("primary", 5, primary_ok)?,
+        request("backup", 25, backup_ok)?,
+    }
+}
+
+fn compare(primary_ok: bool, backup_ok: bool) -> str
+    needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    let first = first_reply(primary_ok, backup_ok) catch {
+        Failure.Unavailable => "error", _ => ?
+    }
+    let valid = first_success(primary_ok, backup_ok) catch {
+        Failure.Unavailable => "error", _ => ?
+    }
+    "race=${first}  race_ok=${valid}"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.tasks.Cancelled } {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        let normal = compare(true, true)?
+        let fallback = compare(false, true)?
+        let outage = compare(false, false)?
+        std.sys.Stdio.write_out("Both OK:       ${normal}\nFast failure:  ${fallback}\nBoth failed:   ${outage}\n")?
+    }
+}
+
+test "both ready" {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        assert compare(true, true)? == "race=primary  race_ok=primary"
+    }
+}
+test "fast failure and slow success" {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        assert compare(false, true)? == "race=error  race_ok=backup"
+    }
+}
+test "fast success and slow failure" {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        assert compare(true, false)? == "race=primary  race_ok=primary"
+    }
+}
+test "both unavailable" {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        assert compare(false, false)? == "race=error  race_ok=error"
+    }
+}

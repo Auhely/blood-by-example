@@ -1,0 +1,4 @@
+Package {
+    name: "parallel"
+    entry: "parallel.main"
+}

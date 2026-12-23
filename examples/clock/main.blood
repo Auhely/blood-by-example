@@ -1,0 +1,21 @@
+namespace clock
+
+fn expired(deadline: u64) -> bool needs { std.sys.Clock } {
+    std.sys.Clock.now() >= deadline
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.Clock.Fixed } {
+        for deadline in [0u64, 1] {
+            let result = if expired(deadline) { "expired" } else { "active" }
+            std.sys.Stdio.write_out("${deadline} -> ${result}\n")?
+        }
+    }
+}
+
+test "a deadline equal to now has expired" {
+    provide { std.sys.Clock.Fixed } {
+        assert expired(0)
+        assert !expired(1)
+    }
+}

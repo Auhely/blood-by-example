@@ -1,0 +1,28 @@
+namespace parallel
+
+fn job(name: str, ms: i64) -> str
+    needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    std.tasks.sleep(std.time.millis(ms))?
+    name.clone()
+}
+
+fn report() -> str needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    let (first, second) = all {
+        job("catalog", 30)?,
+        job("prices", 5)?,
+    }
+    "${first} + ${second}"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.tasks.Cancelled } {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        let result = report()?
+        std.sys.Stdio.write_out("${result}\n")?
+    }
+}
+
+test "results keep their positions" {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        assert report()? == "catalog + prices"
+    }
+}

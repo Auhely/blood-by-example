@@ -1,0 +1,30 @@
+namespace pagesize
+
+fn setting() -> u64 needs { std.sys.Fs } {
+    let text = std.sys.Fs.read_text("size.txt") ?? ""
+    std.num.parse_u64(text.trim()) ?? 10
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.MemFs } {
+        let before = setting()
+        std.sys.write_text("size.txt", "30\n")?
+        let after = setting()
+        std.sys.Stdio.write_out("Before: ${before}\nAfter: ${after}\n")?
+    }
+}
+
+test "missing file uses the default" {
+    provide { std.sys.MemFs } {
+        assert setting() == 10
+    }
+}
+
+test "the last write wins" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("size.txt", "bad")?
+        assert setting() == 10
+        std.sys.write_text("size.txt", " 25 ")?
+        assert setting() == 25
+    }
+}

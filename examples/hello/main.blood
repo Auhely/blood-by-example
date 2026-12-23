@@ -1,0 +1,15 @@
+namespace hello
+
+fn greet(name: str) -> str {
+    "Hello, ${name}!"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let message = greet("Barranquilla")
+    std.sys.Stdio.write_out("${message}\n")?
+}
+
+test "greet uses the name it receives" {
+    assert greet("Daniel") == "Hello, Daniel!"
+    assert greet("Ana") == "Hello, Ana!"
+}

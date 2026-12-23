@@ -1,0 +1,28 @@
+namespace readings
+
+@derive(std.Json)
+struct Reading {
+    sensor: str
+    value: u64
+}
+
+fn summary(text: str) -> str {
+    let reading = std.json.decode<Reading>(text) ?? return "bad reading"
+    "${reading.sensor} = ${reading.value}"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let data = std.json.encode(Reading { sensor: "room", value: 23 })
+    let result = summary(data)
+    std.sys.Stdio.write_out("${data}\n${result}\n")?
+}
+
+test "round trip preserves a zero reading" {
+    let text = std.json.encode(Reading { sensor: "a", value: 0 })
+    assert summary(text) == "a = 0"
+}
+
+test "reject the wrong shape" {
+    assert summary("[]") == "bad reading"
+    assert summary("{") == "bad reading"
+}

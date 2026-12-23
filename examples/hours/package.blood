@@ -1,0 +1,4 @@
+Package {
+    name: "hours"
+    entry: "hours.main"
+}

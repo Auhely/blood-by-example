@@ -1,0 +1,24 @@
+namespace tickets
+
+struct Ticket {
+    id: u64
+    urgent: bool = false
+}
+
+fn priority(ticket: Ticket) -> str {
+    if ticket.urgent { "high" } else { "normal" }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let ticket = Ticket { id: 42 }
+    let label = priority(ticket)
+    std.sys.Stdio.write_out("Ticket ${ticket.id} -> ${label}\n")?
+}
+
+test "default priority" {
+    assert priority(Ticket { id: 1 }) == "normal"
+}
+
+test "explicit priority" {
+    assert priority(Ticket { id: 2, urgent: true }) == "high"
+}

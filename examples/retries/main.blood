@@ -1,0 +1,28 @@
+namespace retries
+
+fn attempts(results: [bool]) -> u64 {
+    let count = 0u64
+    for success in results {
+        count += 1
+        if success { break }
+    }
+    count
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let used = attempts([false, false, true, true])
+    std.sys.Stdio.write_out("Attempts: ${used}\n")?
+}
+
+test "stop after the first success" {
+    assert attempts([true, false]) == 1
+}
+
+test "use every attempt when all fail" {
+    assert attempts([false, false]) == 2
+}
+
+test "no attempts available" {
+    let empty = Vec.new<bool>()
+    assert attempts(empty) == 0
+}

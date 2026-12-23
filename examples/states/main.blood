@@ -1,0 +1,29 @@
+namespace states
+
+enum Delivery {
+    Waiting,
+    InTransit { stops: u64 },
+    Delivered,
+}
+
+fn describe(state: Delivery) -> str {
+    match state {
+        .Waiting => "waiting",
+        .InTransit(n) => "${n} stops left",
+        .Delivered => "delivered",
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let message = describe(.InTransit(3))
+    std.sys.Stdio.write_out("${message}\n")?
+}
+
+test "states without data" {
+    assert describe(.Waiting) == "waiting"
+    assert describe(.Delivered) == "delivered"
+}
+
+test "zero stops still needs confirmation" {
+    assert describe(.InTransit(0)) == "0 stops left"
+}

@@ -1,0 +1,27 @@
+namespace search
+
+fn first_free(busy: [bool]) -> Option<u64> {
+    for i in 0..busy.len() {
+        if !busy[i] { return .Some(i) }
+    }
+    .None
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let slot = first_free([false, true, false])
+    let message = match slot {
+        .Some(i) => "slot ${i}",
+        .None => "full",
+    }
+    std.sys.Stdio.write_out("${message}\n")?
+}
+
+test "index zero is a valid slot" {
+    assert first_free([false, false]) == .Some(0)
+}
+
+test "no free slot" {
+    assert first_free([true, true]).is_none()
+    let empty = Vec.new<bool>()
+    assert first_free(empty).is_none()
+}

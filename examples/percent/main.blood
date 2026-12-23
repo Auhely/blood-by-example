@@ -1,0 +1,26 @@
+namespace percent
+
+type Percent = u64 where self <= 100
+
+fn label(value: u64) -> str {
+    match Percent.check(value) {
+        .Some(_) => "${value}%",
+        .None => "out of range",
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for value in [0u64, 100, 101] {
+        let result = label(value)
+        std.sys.Stdio.write_out("${result}\n")?
+    }
+}
+
+test "include both endpoints" {
+    assert label(0) == "0%"
+    assert label(100) == "100%"
+}
+
+test "reject excess instead of clipping it" {
+    assert label(101) == "out of range"
+}

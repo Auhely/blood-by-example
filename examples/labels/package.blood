@@ -1,0 +1,4 @@
+Package {
+    name: "labels"
+    entry: "labels.main"
+}

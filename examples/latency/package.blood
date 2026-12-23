@@ -1,0 +1,4 @@
+Package {
+    name: "latency"
+    entry: "latency.main"
+}

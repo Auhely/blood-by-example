@@ -1,0 +1,4 @@
+Package {
+    name: "search"
+    entry: "search.main"
+}

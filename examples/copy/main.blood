@@ -1,0 +1,20 @@
+namespace copy
+
+fn publish(move draft: str) -> str {
+    "Published: ${draft}"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let draft = "First edition"
+    let saved = draft.clone()
+    let result = publish(move draft)
+    std.sys.Stdio.write_out("${result}\nSaved: ${saved}\n")?
+}
+
+test "keep a snapshot before editing" {
+    let draft = "Plan"
+    let saved = draft.clone()
+    draft.push(" B")
+    assert publish(move draft) == "Published: Plan B"
+    assert saved == "Plan"
+}

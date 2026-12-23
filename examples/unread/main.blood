@@ -1,0 +1,26 @@
+namespace unread
+
+fn take_count(mut count: u64) -> u64 {
+    let previous = count
+    count = 0
+    previous
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let messages = 12u64
+    let cleared = take_count(mut messages)
+    std.sys.Stdio.write_out("Cleared ${cleared}, remaining ${messages}\n")?
+}
+
+test "the caller sees the reset" {
+    let value = 8u64
+    assert take_count(mut value) == 8
+    assert value == 0
+}
+
+test "clearing twice is safe" {
+    let value = 1u64
+    let first = take_count(mut value)
+    assert first == 1
+    assert take_count(mut value) == 0
+}

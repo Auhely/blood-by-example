@@ -1,0 +1,27 @@
+namespace queue
+
+fn pending(ids: [u64], last_done: u64) -> Vec<u64> {
+    let jobs = Vec.new<u64>()
+    for id in ids {
+        if id > last_done { jobs.push(id) }
+    }
+    jobs
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let jobs = pending([4u64, 7, 5, 9], 5)
+    for id in jobs {
+        std.sys.Stdio.write_out("job ${id}\n")?
+    }
+}
+
+test "finished jobs are excluded" {
+    assert pending([1u64, 2], 2).len() == 0
+}
+
+test "keep input order" {
+    let jobs = pending([7u64, 3, 6], 4)
+    assert jobs.len() == 2
+    assert jobs[0] == 7
+    assert jobs[1] == 6
+}

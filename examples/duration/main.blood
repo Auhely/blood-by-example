@@ -1,0 +1,22 @@
+namespace duration
+
+fn split_time(seconds: u64) -> (u64, u64) {
+    (seconds / 60, seconds % 60)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let (minutes, rest) = split_time(125)
+    std.sys.Stdio.write_out("${minutes} min ${rest} s\n")?
+}
+
+test "a partial minute" {
+    let (minutes, rest) = split_time(59)
+    assert minutes == 0
+    assert rest == 59
+}
+
+test "an exact minute" {
+    let (minutes, rest) = split_time(60)
+    assert minutes == 1
+    assert rest == 0
+}

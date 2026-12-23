@@ -1,0 +1,34 @@
+namespace quantities
+
+enum InputError { Missing, Invalid }
+
+fn quantity(text: str) -> u64 fails { InputError } {
+    let clean = text.trim()
+    if clean == "" { fail .Missing }
+    std.num.parse_u64(clean) ?? fail .Invalid
+}
+
+fn explain(text: str) -> str {
+    let count = quantity(text) catch {
+        InputError.Missing => return "missing",
+        InputError.Invalid => return "invalid",
+    }
+    "${count} items"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for input in [" 12 ", " ", "abc"] {
+        let result = explain(input)
+        std.sys.Stdio.write_out("${result}\n")?
+    }
+}
+
+test "zero is a quantity" {
+    assert quantity(" 0 ")? == 0
+}
+
+test "missing and invalid differ" {
+    assert explain(" ") == "missing"
+    assert explain("abc") == "invalid"
+    assert explain("18446744073709551616") == "invalid"
+}
