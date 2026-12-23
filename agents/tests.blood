@@ -72,3 +72,47 @@ test "reversed command order works but incomplete guides fail" {
     assert (try check_guide("guide", commands, entry, "hello\n")).is_err()
     assert (try check_guide("guide", "$commands```text\nhello\n", entry, "hello\n")).is_err()
 }
+
+test "search combines terms from the package, symbol, concepts and either language" {
+    let entry = sample()
+    entry.intent_es = "Saludar a un huésped"
+    let entries: Vec<Entry> = [entry]
+    let result = find_lessons(entries, "  HUESPED  someone\tSTR  demo.greet ")?
+    assert result.contains("01  demo.greet")
+    assert result.contains("Greet someone  /  Saludar a un huésped")
+    assert result.contains("examples/demo/main.blood")
+    assert result.contains("examples/demo/README.es.md")
+    assert result.contains("blood run agents/check.blood -- lesson demo")
+    assert find_lessons(entries, "saludar ausente")? == "No matches / Sin resultados\n"
+}
+
+test "a search keeps catalog order and prints advanced paths" {
+    let other = sample()
+    other.package = "second"
+    other.source = "advanced/second/main.blood"
+    let result = find_lessons([sample(), other], "greet")?
+    assert result.starts_with("01  demo.greet")
+    assert result.contains("02  second.greet")
+    assert result.contains("advanced/second/README.md")
+}
+
+test "queries handle Spanish accents and reject empty input" {
+    assert fold("ÁÉÍÓÚÜ Ñ") == "aeiouu ñ"
+    assert fold("año") != fold("ano")
+    assert (try find_lessons([sample()], " \t ")).is_err()
+}
+
+test "lesson numbers are one based and package names are exact" {
+    let last = sample()
+    last.package = "last"
+    let entries: Vec<Entry> = [sample(), last]
+    assert lesson_index(entries, "01")? == 0
+    assert lesson_index(entries, "1")? == 0
+    assert lesson_index(entries, "2")? == 1
+    assert lesson_index(entries, "last")? == 1
+    assert lesson_number(9) == "10"
+    assert lesson_number(39) == "40"
+    for key in ["0", "00", "3", "dem", "001", "../demo", "-1", "demo extra"] {
+        assert (try lesson_index(entries, key)).is_err()
+    }
+}

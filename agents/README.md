@@ -26,11 +26,22 @@ The verifier checks the catalog against both directories before running the sele
 
 ## Look up a task
 
-Open [index.json](index.json) or use this optional jq query from the repository root.
+From the root, `find` searches the [JSON catalog](index.json) without running lessons or fetching their dependencies. Every search term must appear in the package name, function, either task description or a concept. Terms can match different fields. Search ignores case and Spanish vowel accents.
 
 ```sh
-jq '.examples[] | select(.concepts | index("race_ok"))' agents/index.json
+blood run agents/check.blood -- find first success
 ```
+
+Try `race_ok` or `first_success` as well. Results follow lesson order. A query with no matches returns `No matches / Sin resultados`.
+
+```text
+20  replicas.first_success  ·  First success  /  Primera respuesta válida
+    examples/replicas/main.blood
+    EN  examples/replicas/README.md    ES  examples/replicas/README.es.md
+    blood run agents/check.blood -- lesson replicas
+```
+
+To check just this package, copy the last command or use `blood run agents/check.blood -- lesson 20`. The verifier checks the full catalog structure before running the selected package. An unknown name or number returns an error. For automation, read `examples` directly from the JSON and use stable package names.
 
 Match `intent` or `intent_es` for a goal and `concepts` for exact terms. Paths in `source` and `cwd` are relative to the repository root. Inspect `function` in the source. Run `verify` and `run` from `cwd` after reviewing the commands. If nothing matches, say what is missing and check `blood guide` before proposing new code.
 

@@ -24,11 +24,22 @@ El verificador contrasta el catálogo con ambas carpetas antes de ejecutar los p
 
 ## Busca por intención
 
-Abre el [catálogo JSON](index.json). Busca el objetivo en `intent_es` o `intent`, o un término en `concepts`. Si tienes jq puedes probar esta consulta desde la raíz.
+Desde la raíz, `find` busca en el [catálogo JSON](index.json) sin ejecutar lecciones ni descargar sus dependencias. Cada término debe aparecer en el nombre del paquete, la función, una tarea o un concepto. Los términos pueden estar en campos distintos. Se ignoran las mayúsculas y los acentos de las vocales.
 
 ```sh
-jq '.examples[] | select(.concepts | index("race_ok"))' agents/index.json
+blood run agents/check.blood -- find respuesta valida
 ```
+
+También puedes buscar `race_ok` o `first_success`. Los resultados siguen el orden de las lecciones. Una consulta sin coincidencias devuelve `No matches / Sin resultados`.
+
+```text
+20  replicas.first_success  ·  First success  /  Primera respuesta válida
+    examples/replicas/main.blood
+    EN  examples/replicas/README.md    ES  examples/replicas/README.es.md
+    blood run agents/check.blood -- lesson replicas
+```
+
+Para verificar solo ese paquete, copia el último comando o usa `blood run agents/check.blood -- lesson 20`. El verificador revisa la estructura del catálogo completo antes de ejecutar el paquete elegido. Un número o nombre desconocido produce un error. Para automatizar consultas, lee directamente `examples` en el JSON y usa el nombre estable del paquete.
 
 1. Abre `source` y localiza `function`. Tanto `source` como `cwd` parten de la raíz del repositorio.
 2. Lee las pruebas y revisa los comandos `verify` y `run` antes de ejecutarlos desde `cwd`.

@@ -5,6 +5,7 @@ Start with [Blood for Agents](agents/README.md) or [the task catalog](agents/ind
 ## Working agreements
 
 - 2026-12-22 · Use stable folder names to keep shared links working. The two lesson indexes define reading order. English and Spanish share code, tests and output.
+- 2026-12-22 · Keep `agents/index.json` in the same order as the English and Spanish indexes because the CLI uses those positions for lesson numbers. From the root, use `blood run agents/check.blood -- find race_ok` for local lookup and `blood run agents/check.blood -- lesson replicas` to check one package.
 - 2026-12-22 · To reproduce reader results, use Blood 0.0.19 on your PATH. From the lesson's catalog `cwd`, run `blood check`, `BLOOD_NO_VERDICT_CACHE=1 blood test <package>` and `blood run <package>.main`. Compare stdout with both guides. From the repository root, run `blood test` for the introductory workspace.
 - 2026-12-22 · To try challenges in isolation, copy `workspace.blood` and `examples/` to a temporary directory for the introductory course. Use synthetic inputs. Keep intentional failures out of the working examples.
 - 2026-12-22 · To keep agent lookups accurate, update the catalog with any lesson changes and follow [the contribution guide](CONTRIBUTING.md). Report the version, commands, observed results and any untested assumptions.

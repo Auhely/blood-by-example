@@ -30,6 +30,10 @@ Los ejemplos avanzados viven en carpetas independientes dentro de `advanced/`. D
 
 ### Verifier · Verificador
 
+Keep the catalog in lesson order so the numbers match both indexes. From the root, check your lesson with `blood run agents/check.blood -- lesson hello`, replacing `hello` with its package name. Try `blood run agents/check.blood -- find greeting` with a term from your lesson in each language.
+
+Mantén el catálogo en el orden de las lecciones para que la numeración coincida con ambos índices. Desde la raíz, prueba tu lección con `blood run agents/check.blood -- lesson hello`, sustituyendo `hello` por el nombre del paquete. Prueba `blood run agents/check.blood -- find saludo` con un término de tu lección en cada idioma.
+
 Use Blood for tooling. Keep other languages limited to interoperability lessons. To test the verifier itself, run `blood test verifier` inside `agents/`.
 
 Usa Blood para las herramientas del proyecto. Reserva los demás lenguajes para lecciones de interoperabilidad. Para probar el propio verificador, ejecuta `blood test verifier` dentro de `agents/`.

@@ -22,6 +22,22 @@ blood test hello
 
 Expect `Hello, Barranquilla!` and one passing test. Run lessons 01–20 from this directory. Lessons 21–40 each have their own package directory.
 
+## Find and check one lesson
+
+From the root, search by task in English or Spanish. For example, to query inventory in memory, try the following.
+
+```sh
+blood run agents/check.blood -- find inventory sqlite
+```
+
+The result points to [lesson 34](advanced/inventory/README.md) and its function `inventory.available`. Use the lesson number or package name to run its tests and compare the output with both guides.
+
+```sh
+blood run agents/check.blood -- lesson 34
+```
+
+`lesson inventory` selects the same example. Search works locally. Checking a lesson with dependencies requires network access for the initial download.
+
 ## First programs
 
 | # | Lesson | Concept |

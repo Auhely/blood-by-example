@@ -22,6 +22,22 @@ blood test hello
 
 Verás `Hello, Barranquilla!` y una prueba superada. Ejecuta las lecciones 01–20 desde esta carpeta. Las lecciones 21–40 tienen cada una su propia carpeta de paquete.
 
+## Busca y prueba una lección
+
+Desde la raíz, busca por tarea en español o inglés. Por ejemplo, para consultar existencias en memoria, prueba lo siguiente.
+
+```sh
+blood run agents/check.blood -- find inventario sqlite
+```
+
+Encontrarás la [lección 34](advanced/inventory/README.es.md) y su función `inventory.available`. Para ejecutar sus pruebas y comparar la salida con ambas guías, usa el número o el nombre del paquete.
+
+```sh
+blood run agents/check.blood -- lesson 34
+```
+
+`lesson inventory` selecciona el mismo ejemplo. La búsqueda es local. Al verificar una lección con dependencias, la primera descarga requiere red.
+
 ## Primeros programas
 
 | # | Lección | Concepto |
