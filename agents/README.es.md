@@ -2,17 +2,17 @@
 
 [English](README.md) · **Español** · [Lecciones](../README.es.md) · [Contribuir](../CONTRIBUTING.md)
 
-BFA organiza el código de Blood by Example por tarea. Los ejemplos se probaron con Blood 0.0.19. Sus funciones internas sirven como referencia para adaptar el patrón a otro proyecto.
+BFA organiza el código de Blood by Example por tarea. Los ejemplos se probaron con Blood 0.0.20. Sus funciones internas sirven como referencia para adaptar el patrón a otro proyecto.
 
 ## Instala el comando bfa
 
 ### Linux · ARM64 y AMD64
 
-Descarga `SHA256SUMS.txt` y el archivo de tu arquitectura desde [v0.2.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.2.0) en una carpeta vacía. Usa `arm64` para `aarch64` o `amd64` para `x86_64` con x86-64-v3. El instalador incluye las 40 lecciones. Necesitas conexión, permisos de escritura en tu directorio personal y los [requisitos de Linux](../docs/linux.md). Recomendamos Ubuntu 24.04 con Clang 19. En Debian 13, Blood 0.0.19 puede rechazar el enlace nativo de la lección 37.
+Descarga `SHA256SUMS.txt` y el archivo de tu arquitectura desde [v0.3.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.3.0) en una carpeta vacía. Usa `arm64` para `aarch64` o `amd64` para `x86_64` con x86-64-v3. El instalador incluye las 40 lecciones. Necesitas conexión, permisos de escritura en tu directorio personal y los [requisitos de Linux](../docs/linux.md). Recomendamos Ubuntu 24.04 con Clang 19. En Debian 13, Blood 0.0.20 puede rechazar el enlace nativo de la lección 37.
 
 ```sh
 arch=arm64  # o amd64
-file="bfa-install-v0.2.0-linux-$arch.tar.gz"
+file="bfa-install-v0.3.0-linux-$arch.tar.gz"
 grep -F "  $file" SHA256SUMS.txt | sha256sum -c - &&
   tar -xzf "$file" && ./bfa-install
 export PATH="$HOME/.local/bin:$PATH"
@@ -21,20 +21,20 @@ bfa --lang es doctor
 bfa --lang es lesson deadline
 ```
 
-El instalador busca Blood 0.0.19 en el `PATH`, en BFA y en la instalación habitual de Blood. Si falta, te pide permiso para descargarlo de [la versión oficial](https://github.com/anomalyco/blood/releases/tag/v0.0.19). Pulsa `y` para aceptar. Comprueba el SHA-256 fijado en el [código](../installer/bootstrap.blood) antes de extraerlo en `~/.local/share/bfa/toolchains/v0.0.19`. Esta copia es privada para BFA. Conservas las demás versiones y tu configuración de shell.
+El instalador busca Blood 0.0.20 en el `PATH`, en BFA y en la instalación habitual de Blood. Si falta, te pide permiso para descargarlo de [la versión oficial](https://github.com/anomalyco/blood/releases/tag/v0.0.20). Pulsa `y` para aceptar. Comprueba el SHA-256 fijado en el [código](https://github.com/Auhely/blood-by-example/blob/v0.3.0/installer/bootstrap.blood) antes de extraerlo en `~/.local/share/bfa/toolchains/v0.0.20`. Esta copia es privada para BFA. Conservas las demás versiones y tu configuración de shell.
 
 Para automatizar la descarga usa `./bfa-install --yes`. Para retirar el enlace conservando las copias y el compilador usa `./bfa-install --uninstall`. Puedes volver a ejecutar el instalador para actualizar BFA. El instalador está escrito en Blood y usa las utilidades del sistema `curl` y `tar`.
 
 ### Desde el código fuente · Apple Silicon y Linux
 
-En macOS 15 o posterior, usa las herramientas de línea de comandos de Xcode y [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19). Para Mac distribuimos BFA v0.2.0 como código fuente. Descarga `blood-by-example-0.2.0.tar.gz` y `SHA256SUMS.txt` de la misma versión. En una carpeta vacía, verifica el archivo antes de extraerlo.
+En macOS 15 o posterior, usa las herramientas de línea de comandos de Xcode y [Blood 0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20). Para Mac distribuimos BFA v0.3.0 como código fuente. Descarga `blood-by-example-0.3.0.tar.gz` y `SHA256SUMS.txt` de la misma versión. En una carpeta vacía, verifica el archivo antes de extraerlo.
 
 ```sh
-grep -F '  blood-by-example-0.2.0.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
-  tar -xzf blood-by-example-0.2.0.tar.gz && cd blood-by-example-0.2.0
+grep -F '  blood-by-example-0.3.0.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
+  tar -xzf blood-by-example-0.3.0.tar.gz && cd blood-by-example-0.3.0
 ```
 
-Desde la raíz de una copia de confianza, con Blood 0.0.19 en el `PATH`, ejecuta el [instalador en Blood](../install.blood).
+Con Blood 0.0.20 en el `PATH`, ejecuta desde la raíz el [instalador en Blood](../install.blood).
 
 ```sh
 blood run install.blood
@@ -54,6 +54,37 @@ Puedes mover la copia de origen después de instalar. Las rutas de los resultado
 
 Para retirar el comando, ejecuta `blood run install.blood -- --uninstall` desde el repositorio. Se quita el enlace `~/.local/bin/bfa`. Las copias y cachés de compilación se conservan en `~/.local/share/bfa` para que puedas revisarlas antes de eliminarlas.
 
+## Buscar y leer lecciones
+
+Si usas v0.2.0, instala v0.3.0 con los pasos anteriores. Esta versión incorpora el comando `update`.
+
+```sh
+bfa --lang es find "primer servidor que responda bien"
+bfa --lang es find repilcas
+bfa --lang es show 20
+bfa show replicas --json
+bfa update --check --json
+```
+
+Si la búsqueda original no encuentra nada, BFA prueba expresiones equivalentes en ambos idiomas. Ante una errata de una letra, incluida una transposición, la terminal propone una corrección cuando hay una única opción y esta identifica una sola lección. `find --json` conserva el formato v1. Una sugerencia deja `results` vacío.
+
+`show` lee la lección por número o nombre sin iniciar el compilador. El JSON incluye los metadatos en `lesson`, el archivo completo con las pruebas en `code`, sus nombres en `test_names` y ambas guías en `guide_en` y `guide_es`. Los campos `lesson.verified`, `lesson.tests` y `lesson.output` quedan en `null`. Usa `lesson` para comprobar el comportamiento.
+
+### Actualizar una instalación
+
+```sh
+bfa update --check    # Consulta BFA y Blood sin instalar
+bfa update            # Actualiza BFA y su Blood compatible
+bfa update --blood    # Conserva BFA y actualiza solo su Blood privado
+bfa update --rollback # Recupera ambos sin conexión
+```
+
+Los cuatro comandos admiten `--json`. Los campos `current` y `latest` identifican BFA. `blood_current` y `blood_latest` identifican el compilador activo y el propuesto. Una copia de desarrollo puede consultar versiones. Para instalar o restaurar usa el comando activo de `~/.local/bin`.
+
+Ejecutar `update` o `update --blood` autoriza la descarga sin otra pregunta. BFA consulta el manifiesto `bfa-blood.json` de la última versión estable o, con `--blood`, el de la etiqueta instalada. Solo ofrece el Blood probado para esa versión de BFA. Si falta el manifiesto o la etiqueta, conserva la instalación. La vista previa sin publicar carece de etiqueta propia.
+
+BFA verifica las huellas SHA-256 del manifiesto y de las fuentes con los datos de GitHub. Estas huellas proceden del mismo servicio y no constituyen una firma independiente. Si hace falta, descarga Blood del repositorio oficial, verifica su huella y versión y lo guarda en `~/.local/share/bfa/toolchains/`. Conserva el Blood del sistema. Para actualizar solo Blood, copia el CLI y las lecciones, aplica el catálogo y bloqueos publicados y verifica las dependencias congeladas. Cambia `current` al final. Para volver atrás conserva la copia anterior y su compilador. La caché de paquetes se comparte.
+
 ## Diagnostica tu entorno
 
 ```sh
@@ -71,7 +102,7 @@ El JSON de diagnóstico es idéntico en ambos idiomas. Lee `checks[].id`, `statu
 
 ## Prueba cambios en la copia de desarrollo
 
-Desde la raíz del repositorio, con Blood 0.0.19 en el `PATH`, compila el CLI y busca una lección.
+Desde la raíz del repositorio, con Blood 0.0.20 en el `PATH`, compila el CLI y busca una lección.
 
 ```sh
 (cd agents && blood build -o ../bfa)

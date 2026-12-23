@@ -10,7 +10,7 @@ Learn [Blood](https://github.com/anomalyco/blood) in 40 runnable examples from [
 
 ## Run your first example
 
-Use [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) on your PATH. Blood is in pre-alpha. Other versions may behave differently.
+Use [Blood 0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20) on your PATH. Blood is in pre-alpha. Other versions may behave differently.
 
 ```sh
 git clone https://github.com/Auhely/blood-by-example.git
@@ -24,9 +24,9 @@ Expect `Hello, Barranquilla!` and one passing test. Run lessons 01–20 from thi
 
 ## Find and check one lesson
 
-Get [Blood for Agents v0.2.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.2.0). On Linux, [choose the native installer](agents/README.md#install-the-bfa-command) for ARM64 or AMD64. It includes the lessons and can download Blood if needed. On Apple Silicon, use the source package with Xcode Command Line Tools.
+Get [Blood for Agents v0.3.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.3.0). On Linux, [choose the native installer](agents/README.md#install-the-bfa-command) for ARM64 or AMD64. It includes the lessons and can download Blood if needed. On Apple Silicon, use the source package with Xcode Command Line Tools.
 
-To install from source with Blood 0.0.19 on your PATH, run these commands from the root of a trusted checkout.
+If you use v0.2.0, reinstall to get the `update` command. To install v0.3.0 with Blood 0.0.20 on your PATH, run these commands from the root of a trusted checkout.
 
 ```sh
 blood run install.blood
@@ -111,4 +111,4 @@ Each advanced example is a standalone package. [Open the advanced index](advance
 
 Run `blood check` and `blood test` at the root for lessons 01–20. Follow each advanced lesson from its own directory. To verify both tracks with Blood, run `blood run agents/check.blood` from the root. This fetches locked dependencies and runs the programs, including a loopback HTTP exchange and a small C function. Tested on macOS arm64.
 
-[Contribute a lesson](CONTRIBUTING.md) · [Official examples](https://github.com/anomalyco/blood/tree/v0.0.19/examples) · [MIT license](LICENSE)
+[Contribute a lesson](CONTRIBUTING.md) · [Official examples](https://github.com/anomalyco/blood/tree/v0.0.20/examples) · [MIT license](LICENSE)

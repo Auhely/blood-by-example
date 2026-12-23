@@ -1,0 +1,67 @@
+namespace verifier
+
+// Work on folded words, not code identifiers or arbitrary fragments.
+fn plain_word(word: str) -> bool {
+    if word.len() < 4 || word.len() > 48 { return false }
+    for i in 0..word.len() {
+        if !std.text.is_ascii_lower(word.byte(i)) { return false }
+    }
+    true
+}
+
+// One insertion, deletion, replacement or adjacent transposition.
+fn near_word(a: str, b: str) -> bool {
+    if a == b || !plain_word(a) || !plain_word(b) { return false }
+    if a.len() > b.len() { return near_word(b, a) }
+    if b.len() > a.len() + 1 { return false }
+    let i = 0u64
+    while i < a.len() && a.byte(i) == b.byte(i) { i += 1 }
+    if a.len() < b.len() { return a[i..a.len()] == b[i+1..b.len()] }
+    if a[i+1..a.len()] == b[i+1..b.len()] { return true }
+    i + 1 < a.len() && a.byte(i) == b.byte(i+1) && a.byte(i+1) == b.byte(i)
+        && a[i+2..a.len()] == b[i+2..b.len()]
+}
+
+// Offer a single actionable correction. Never treat it as a hit.
+fn suggestion(entries: Vec<Entry>, query: str) -> str {
+    let words = tokens(fold(query))
+    if words.is_empty() || words.len() > 16 { return "" }
+    let terms = question_terms(fold(query))
+    let answer = ""
+    for entry in entries {
+        let vocabulary = tokens(fold("${metadata(entry)} ${std.text.join(entry.aliases, " ")}"))
+        let missing = ""
+        let skip = for term in terms {
+            if vocabulary.contains(term) { continue }
+            if !missing.is_empty() || !plain_word(term) { break true }
+            missing = term.clone()
+        } else { false }
+        if skip || missing.is_empty() { continue }
+        for candidate in vocabulary {
+            if !near_word(missing, candidate) { continue }
+            let corrected = words.clone()
+            for i in 0..corrected.len() {
+                if corrected[i] == missing { corrected[i] = candidate.clone(); break }
+            }
+            let phrase = std.text.join(corrected, " ")
+            if !answer.is_empty() && answer != phrase { return "" }
+            answer = move phrase
+        }
+    }
+    if !answer.is_empty() {
+        let hits = search(entries, answer) ?? []
+        if hits.len() == 1 { return answer }
+    }
+    ""
+}
+
+fn Library.miss(lib: Library, args: Vec<str>, ui: Screen) -> str needs { std.sys.Fs } {
+    let fallback = search_text([], ui)
+    let data: Option<Catalog> = try lib.load_catalog()
+    let .Some(catalog) = data else { return fallback }
+    let query = std.text.join(args.slice(1, args.len()), " ")
+    let phrase = suggestion(catalog.examples, query)
+    if phrase.is_empty() { return fallback }
+    let prompt = ui.say("No matches. Did you mean", "Sin resultados. ¿Quisiste decir")
+    "${banner(ui)}\n  $prompt \"$phrase\"?\n  → ${ui.command()} find \"$phrase\"\n"
+}

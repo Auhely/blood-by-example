@@ -26,9 +26,9 @@ Añade cada lección al [catálogo](agents/index.json) con un identificador úni
 
 ### Advanced packages · Paquetes avanzados
 
-Keep advanced examples in standalone directories under `advanced/`. Document prerequisites in both guides, check in the dependency lockfile when present, and use a noninteractive default entry point. Keep live services optional. From the root, run `blood run agents/check.blood -- advanced` with Blood 0.0.19.
+Keep advanced examples in standalone directories under `advanced/`. Document prerequisites in both guides, check in the dependency lockfile when present, and use a noninteractive default entry point. Keep live services optional. From the root, run `blood run agents/check.blood -- advanced` with Blood 0.0.20.
 
-Los ejemplos avanzados viven en carpetas independientes dentro de `advanced/`. Documenta los requisitos en ambos idiomas, incluye el archivo de bloqueo de dependencias cuando exista y ofrece una entrada predeterminada sin interacción. Los servicios externos son opcionales. Desde la raíz, ejecuta `blood run agents/check.blood -- advanced` con Blood 0.0.19.
+Los ejemplos avanzados viven en carpetas independientes dentro de `advanced/`. Documenta los requisitos en ambos idiomas, incluye el archivo de bloqueo de dependencias cuando exista y ofrece una entrada predeterminada sin interacción. Los servicios externos son opcionales. Desde la raíz, ejecuta `blood run agents/check.blood -- advanced` con Blood 0.0.20.
 
 ### Verifier · Verificador
 
@@ -48,9 +48,9 @@ Usa Blood para las herramientas del proyecto. Reserva los demás lenguajes para 
 
 [Linux · Docker](docs/linux.md) · [macOS · Signing and notarization / Firma y notarización](docs/macos-distribution.md)
 
-Build the native installer from the repository root with Blood 0.0.19 on the target system. The build stages the [installer sources](installer/bootstrap.blood) and the lesson payload in a temporary package, runs check, lint and tests, then writes a single executable. Verify any compiler version change against the [official checksums](https://github.com/anomalyco/blood/releases/download/v0.0.19/SHA256SUMS.txt) before updating the pinned values.
+Build the native installer from the repository root with Blood 0.0.20 on the target system. The build stages the [installer sources](installer/bootstrap.blood) and the lesson payload in a temporary package, runs check, lint and tests, then writes a single executable. Verify any compiler version change against the [official checksums](https://github.com/anomalyco/blood/releases/download/v0.0.20/SHA256SUMS.txt) before updating the pinned values.
 
-Compila el instalador nativo desde la raíz con Blood 0.0.19 en el sistema de destino. La compilación reúne el [código del instalador](installer/bootstrap.blood) y las lecciones en un paquete temporal, ejecuta check, lint y las pruebas, y genera un único ejecutable. Si cambia la versión del compilador, revisa las [sumas oficiales](https://github.com/anomalyco/blood/releases/download/v0.0.19/SHA256SUMS.txt) antes de actualizar los valores fijados.
+Compila el instalador nativo desde la raíz con Blood 0.0.20 en el sistema de destino. La compilación reúne el [código del instalador](installer/bootstrap.blood) y las lecciones en un paquete temporal, ejecuta check, lint y las pruebas, y genera un único ejecutable. Si cambia la versión del compilador, revisa las [sumas oficiales](https://github.com/anomalyco/blood/releases/download/v0.0.20/SHA256SUMS.txt) antes de actualizar los valores fijados.
 
 ```sh
 blood run install.blood -- --build-native
@@ -97,3 +97,18 @@ Si una lección necesita archivos adicionales, inclúyelos en `copy_lessons` en 
 The temporary directory retains the installation and caches for inspection. Remove it after review.
 
 El directorio temporal conserva la instalación y las cachés para inspeccionarlas. Elimínalo cuando termines la revisión.
+
+## BFA compiler manifest · Manifiesto del compilador
+
+Build the native installer from the exact sources, catalog and frozen lockfiles tested for the target release. Check its compiler hashes against the official Blood checksums. Generate the release asset locally, replacing the example version with the BFA tag without the leading `v`.
+
+Compila el instalador nativo con las fuentes, el catálogo y los bloqueos congelados que probaste para esa versión. Contrasta las huellas con las sumas oficiales de Blood. Genera el archivo localmente sustituyendo el ejemplo por la versión de BFA sin la `v` inicial.
+
+```sh
+blood run install.blood -- --build-native
+./bfa-install --manifest 0.3.0 > bfa-blood.json
+```
+
+Attach `bfa-blood.json` to that BFA release alongside the source archive. GitHub must expose a SHA-256 digest for each. To offer a later compiler for the same BFA, retest that exact CLI and unchanged lessons against the new compiler, catalog version and frozen lockfiles, then replace only the manifest asset on the same tag. Keep the original source archive. If release assets cannot be replaced, use a new BFA release. An absent or invalid manifest blocks activation.
+
+Adjunta `bfa-blood.json` a esa versión de BFA junto con el archivo de fuentes. GitHub debe ofrecer el SHA-256 de cada archivo. Para ofrecer otro compilador con el mismo BFA, prueba ese mismo CLI y las mismas lecciones con el nuevo Blood, la versión del catálogo y los bloqueos congelados. Sustituye solo el manifiesto de esa etiqueta y conserva el archivo de fuentes original. Si la publicación impide sustituir archivos, prepara una nueva versión de BFA. La falta de un manifiesto válido impide la activación.

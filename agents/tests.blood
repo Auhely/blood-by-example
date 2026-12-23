@@ -529,3 +529,113 @@ test "doctor is discoverable in both languages with an offline next step" {
     assert text.contains("6/6 sin conexión") && text.contains("./bfa --lang es all")
     assert text.contains("\x1b[32m") && !text.contains("████")
 }
+
+test "equivalent expressions retain qualifiers and negations" {
+    provide { std.sys.Host } {
+        let entries = std.json.decode<Catalog>(std.sys.Fs.read_text("index.json")?)?.examples
+        for (query, expected) in [
+            ("¿Primer servidor que responda bien?", "replicas"), ("first server that responds correctly", "replicas"),
+            ("quitar duplicados de una lista", "devices"), ("remove duplicate items from a list", "devices"),
+            ("abort a slow request", "deadline"), ("dos tareas al mismo tiempo", "parallel"),
+            ("run two tasks at once", "parallel"), ("mock clock", "clock"), ("retry exponentially", "backoff"),
+            ("sin escribir en disco", "pagesize"),
+        ] {
+            let hits = search(entries, query)?
+            assert hits.len() == 1 && hits[0].package == expected
+        }
+        for query in ["primer servidor de correo que responda bien", "primer servidor que no responda bien",
+            "do not abort a slow request", "C++", "C#", "repilcas"] {
+            assert search(entries, query)?.is_empty()
+        }
+    }
+}
+
+test "one typo is a suggestion, never a replacement result" {
+    provide { std.sys.Host } {
+        let entries = std.json.decode<Catalog>(std.sys.Fs.read_text("index.json")?)?.examples
+        for word in ["repilcas", "replias", "replixas", "replicasx"] {
+            assert suggestion(entries, word) == "replicas"
+        }
+        assert suggestion(entries, "cancelar una peticoin lenta") == "cancelar una peticion lenta"
+        for word in ["C++", "C#", "race_ko", "repilcas desconocidas", "12345"] {
+            assert suggestion(entries, word).is_empty()
+        }
+        let other = sample()
+        other.aliases = ["green"]
+        assert suggestion([sample(), other], "greep").is_empty()
+    }
+}
+
+test "test index only reports top level course tests" {
+    assert test_names("test \"one\" {\n}\n// test \"skip\"\ntest \"two\" { }\n") == ["one", "two"]
+}
+
+test "update compares stable versions numerically and refuses unsafe tags" {
+    assert newer("0.9.9", "0.10.0")?
+    assert newer("0.3.0-dev", "0.3.0")?
+    assert !newer("0.3.0-dev", "0.2.0")?
+    assert !newer("0.3.0", "0.3.0")?
+    for bad in ["01.0.1", "x.2.0", "0.2.0-rc", "0.2.0/../x", "0.2", "0.2.0.1", ""] {
+        let parsed: Option<bool> = try newer("0.2.0", bad)
+        assert parsed.is_none()
+    }
+}
+
+test "update needs one unambiguous archive and matching bytes" {
+    let digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    let asset = Asset { name: "src", digest: .Some("sha256:$digest") }
+    let release = Release { tag_name: "v1.0.0", draft: false, prerelease: false, assets: [asset.clone()] }
+    assert archive_digest(release, "src")? == digest
+    verify_archive("abc", digest)?
+    let altered: Option<()> = try verify_archive("abd", digest)
+    assert altered.is_none()
+    release.assets.push(asset)
+    let duplicate: Option<str> = try archive_digest(release, "src")
+    let missing: Option<str> = try archive_digest(release, "other")
+    assert duplicate.is_none() && missing.is_none()
+    assert !build_name("build-../../elsewhere") && !build_name("elsewhere")
+}
+
+test "compiler manifest is bound to the BFA version and each supported host" {
+    let digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    let entry = Entry {
+        package: "demo", intent: "Test", intent_es: "Prueba", concepts: ["test"],
+        source: "advanced/demo/main.blood", function: "run_demo", cwd: "advanced/demo",
+        verify: "blood test demo", run: "blood run demo.main", locked: true,
+    }
+    let catalog = Catalog { schema_version: 1, blood_version: "0.0.20", examples: [entry] }
+    let plan = Compatibility {
+        schema_version: 1, bfa_version: "0.3.0", blood_version: "0.0.20",
+        macos_arm64: digest.clone(), linux_arm64: digest.clone(), linux_x86_64: digest.clone(),
+        catalog: std.json.encode(catalog), locks: [PinnedLock { package: "demo", contents: "Lock {}" }],
+    }
+    let text = std.json.encode(plan)
+    let accepted = parse_plan(text, "0.3.0")?
+    assert compiler_archive(accepted, .MacOs, .Some(.Aarch64))?.host == "macos-arm64"
+    assert compiler_archive(accepted, .Linux, .Some(.Aarch64))?.host == "linux-arm64"
+    assert compiler_archive(accepted, .Linux, .Some(.X86_64))?.host == "linux-x86_64"
+    let missing: Option<CompilerArchive> = try compiler_archive(accepted, .MacOs, .Some(.X86_64))
+    assert missing.is_none()
+    let wrong: Option<Compatibility> = try parse_plan(text, "0.3.1")
+    assert wrong.is_none()
+    for bad in ["0.0.20-dev", "../bad", "0.0.020", ""] {
+        let invalid: Option<Compatibility> = try parse_plan(text.replace("0.0.20", bad), "0.3.0")
+        assert invalid.is_none()
+    }
+    let foreign: Option<Compatibility> = try parse_plan(text.replace(BLOOD_FILES, "https://example.invalid"), "0.3.0")
+    assert foreign.is_none()
+    plan.locks.push(PinnedLock { package: "demo", contents: "Lock {}" })
+    let duplicate: Option<Compatibility> = try parse_plan(std.json.encode(plan), "0.3.0")
+    assert duplicate.is_none()
+    plan.locks = []
+    let incomplete: Option<Compatibility> = try parse_plan(std.json.encode(plan), "0.3.0")
+    assert incomplete.is_none()
+}
+
+test "a compiler-only update reports the installed tag even if another BFA is newer" {
+    let report = Update { action: "blood", ok: true, status: "updated", current: "0.3.0",
+        latest: .Some("0.3.0"), blood_current: "0.0.20" }
+    let text = update_text(report, Screen {})
+    assert text.contains("Installed BFA") && !text.contains("Latest stable")
+    assert text.contains("0.0.20")
+}

@@ -6,7 +6,7 @@ Esta guía cubre el ejecutable de terminal `bfa-install` dentro de un DMG para M
 
 ## 1. Preparar una copia
 
-Trabaja en una copia limpia de la revisión elegida. Comprueba la versión de BFA y los ejemplos antes de preparar la distribución. Desde la raíz, con Blood 0.0.19 en el PATH, ejecuta estos pasos en la misma terminal. Detente si un comando falla.
+Trabaja en una copia limpia de la revisión elegida. Comprueba la versión de BFA y los ejemplos antes de preparar la distribución. Desde la raíz, con Blood 0.0.20 en el PATH, ejecuta estos pasos en la misma terminal. Detente si un comando falla.
 
 ```sh
 blood run install.blood -- --build-native

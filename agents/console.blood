@@ -1,6 +1,6 @@
 namespace verifier
 
-const BFA_VERSION: str = "0.2.0"
+const BFA_VERSION: str = "0.3.0"
 
 @derive(Copy)
 struct Screen {
@@ -129,11 +129,17 @@ fn help_text(ui: Screen) -> str {
     let program = ui.program()
     out.push("\n  $program [--lang en|es] <$cmd> [args] [--json]\n\n")
     out.push(ui.option("find", ui.say(" <terms>", " <texto>"), ui.say("Search in English or Spanish", "Buscar en español o inglés")))
+    out.push(ui.option("show", " <id>", ui.say("Read source and tests without running them", "Leer el código y las pruebas sin ejecutarlos")))
     out.push(ui.option("lesson", " <id>", ui.say("Verify by number or name and show output", "Verificar por número o nombre y ver la salida")))
     out.push(ui.option("examples", "", ui.say("Check the introductory lessons", "Verificar las lecciones básicas")))
     out.push(ui.option("advanced", "", ui.say("Check the advanced lessons", "Verificar las lecciones avanzadas")))
     out.push(ui.option("all", "", ui.say("Check both tracks", "Verificar ambos recorridos")))
     out.push(ui.option("doctor", "", ui.say("Check tools and dependencies offline", "Revisar herramientas y dependencias sin conexión")))
+    out.push("\n")
+    out.push(ui.option("update", "", ui.say("Update BFA and compatible Blood", "Actualizar BFA y Blood compatible")))
+    out.push(ui.option("    --check", "", ui.say("Check GitHub without installing", "Consultar GitHub sin instalar")))
+    out.push(ui.option("    --blood", "", ui.say("Update only the private compiler", "Actualizar solo el compilador privado")))
+    out.push(ui.option("    --rollback", "", ui.say("Undo the last update offline", "Deshacer la actualización sin conexión")))
     out.push("\n")
     out.push(ui.option("-h, --help", "", ui.say("Show help", "Mostrar la ayuda")))
     out.push(ui.option("-V, --version", "", ui.say("Show version and catalog details", "Mostrar la versión y el catálogo")))
@@ -142,7 +148,7 @@ fn help_text(ui: Screen) -> str {
     let heading = ui.say("Quick start", "Primeros pasos")
     let query = ui.say("first successful response", "primer servidor disponible")
     let run = ui.command()
-    out.push("\n  $heading\n  $run find \"$query\"\n  $run lesson replicas\n  $program lesson replicas --json\n")
+    out.push("\n  $heading\n  $run find \"$query\"\n  $run show replicas\n  $run lesson replicas\n  $program lesson replicas --json\n")
     out
 }
 
@@ -235,6 +241,7 @@ fn search_text(hits: Vec<Lesson>, ui: Screen) -> str {
     }
     for item in hits {
         out.push("\n${lesson_title(item, ui)}")
+        out.push("      → ${ui.command()} show ${item.package}\n")
         out.push("      → ${ui.command()} lesson ${item.package}\n")
     }
     out
@@ -289,6 +296,7 @@ fn error_text(mode: str, problem: Invalid, ui: Screen) -> str {
         let usage = ui.say("Usage", "Uso")
         let command = ui.say("command", "comando")
         if mode == "find" { out.push("  $usage   $cmd find race_ok\n") }
+        else if mode == "show" { out.push("  $usage   $cmd show 20 [--json]\n") }
         else if mode == "lesson" { out.push("  $usage   $cmd lesson 20\n") }
         else if mode == "doctor" { out.push("  $usage   $cmd doctor [--json]\n") }
         else { out.push("  $usage   $cmd <$command> [args] [--json]\n") }
@@ -354,6 +362,36 @@ pub fn console() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys
     let response = Response { command: mode.clone(), results: Vec.new() }
     if opts.invalid_language {
         response.error = .Some(Invalid { code: "invalid_language", message: "Use --lang en or --lang es once." })
+    } else if mode == "update" {
+        let update = lib.update_report(args)
+        if json { std.sys.Stdio.write_out("${std.json.encode(update)}\n")? }
+        else if !update.ok { std.sys.Stdio.eprintln(update_text(update, ui).trim()) }
+        else { std.sys.Stdio.write_out(update_text(update, ui))? }
+        return if update.ok { 0 } else { 1 }
+    } else if mode == "show" {
+        if args.len() != 2 || args.contains("--json") {
+            response.error = .Some(Invalid { code: "usage", message: "Usage: ${ui.program()} show <id> [--json]" })
+        } else {
+            let item: Option<Reading> = try { Option.Some(lib.read_lesson(args[1])?) } catch {
+                Invalid { code, message, .. } => {
+                    response.error = .Some(Invalid { code, message })
+                    Option.None
+                },
+                std.sys.IoError { path, .. } => {
+                    response.error = .Some(Invalid { code: "io", message: "I/O error: $path" })
+                    Option.None
+                },
+                std.Malformed { at } => {
+                    response.error = .Some(Invalid { code: "encoding", message: "Invalid UTF-8 at byte $at" })
+                    Option.None
+                },
+            }
+            if item is .Some(data) {
+                let text = if json { "${std.json.encode(data)}\n" } else { reading_text(data, ui) }
+                std.sys.Stdio.write_out(text)?
+                return 0
+            }
+        }
     } else if mode == "doctor" {
         if args.len() == 1 {
             let report = diagnose(lib, if json { Screen { installed } } else { ui })
@@ -376,7 +414,8 @@ pub fn console() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys
         let err = Screen { spanish: opts.spanish, color: colors && std.sys.Stdio.is_tty(2), installed }
         std.sys.Stdio.eprintln(error_text(mode, problem, err))
     } else if mode == "find" {
-        std.sys.Stdio.write_out(search_text(response.results, ui))?
+        let text = if response.results.is_empty() { lib.miss(args, ui) } else { search_text(response.results, ui) }
+        std.sys.Stdio.write_out(text)?
     } else {
         std.sys.Stdio.write_out(verified_text(response, ui))?
     }

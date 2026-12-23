@@ -1,5 +1,13 @@
 # Blood for Agents · Changelog
 
+## v0.3.0 · 2026-12-23
+
+- Use Blood 0.0.20 with six updated lockfiles. Use `bfa update` for both components or `bfa update --blood` for the private compiler alone.
+- Usa Blood 0.0.20 con seis archivos de bloqueo actualizados. Usa `bfa update` para ambos componentes o `bfa update --blood` para el compilador privado.
+
+- [Find and read lessons](agents/README.md#find-and-read-lessons). Search equivalent phrases, inspect a lesson with `show`, and check for updates with `update --check`. Installed builds can update and roll back.
+- [Busca y lee lecciones](agents/README.es.md#buscar-y-leer-lecciones). Busca frases equivalentes, lee una lección con `show` y consulta versiones con `update --check`. Las copias instaladas permiten actualizar y volver a la versión anterior.
+
 ## v0.2.0
 
 [Install BFA](agents/README.md#install-the-bfa-command) · [Instala BFA](agents/README.es.md#instala-el-comando-bfa)

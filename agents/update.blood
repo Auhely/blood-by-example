@@ -1,0 +1,499 @@
+namespace verifier
+
+const RELEASE_API: str = "https://api.github.com/repos/Auhely/blood-by-example/releases/latest"
+const RELEASE_FILES: str = "https://github.com/Auhely/blood-by-example/releases/download"
+
+@derive(std.Json)
+struct Asset { name: str, digest: Option<str> }
+
+@derive(std.Json)
+struct Release { tag_name: str, draft: bool, prerelease: bool, assets: Vec<Asset> }
+
+@derive(std.Json)
+struct BuildVersion { bfa_version: str, catalog: Option<CatalogStats>, ok: bool, command: str }
+
+@derive(std.Json)
+struct Update {
+    schema_version: u64 = 1,
+    command: str = "update",
+    ok: bool = false,
+    action: str,
+    current: str = BFA_VERSION,
+    latest: Option<str> = .None,
+    blood_current: str = "",
+    blood_latest: Option<str> = .None,
+    status: str = "failed",
+    error: Option<Invalid> = .None,
+}
+
+fn insist(value: bool, code: str, message: str) fails { Invalid } {
+    if !value { fail Invalid { code: code.clone(), message: message.clone() } }
+}
+
+// Reject suffixes, signs, leading zeroes and path components from the feed.
+fn version_parts(version: str) -> Vec<u64> fails { Invalid } {
+    let parts = version.split(".")
+    let numbers: Vec<u64> = Vec.new()
+    if parts.len() == 3 {
+        for part in parts {
+            let value: Option<u64> = try std.num.parse_u64(part)
+            let .Some(n) = value else { break }
+            if "$n" != part { break }
+            numbers.push(n)
+        }
+    }
+    insist(numbers.len() == 3, "invalid_release", "Expected a stable version number.")?
+    numbers
+}
+
+fn newer(current: str, latest: str) -> bool fails { Invalid } {
+    let dev = current.ends_with("-dev")
+    let local = version_parts(if dev { current[0..current.len()-4].clone() } else { current.clone() })?
+    let remote = version_parts(latest)?
+    for i in 0..3 {
+        if local[i] != remote[i] { return remote[i] > local[i] }
+    }
+    dev
+}
+
+fn check_digest(digest: str) fails { Invalid } {
+    insist(digest.len() == 64, "invalid_release", "Missing SHA-256 digest.")?
+    for i in 0..digest.len() {
+        let c = digest.byte(i)
+        insist(std.text.is_ascii_digit(c) || (c >= "a".byte(0) && c <= "f".byte(0)),
+            "invalid_release", "Invalid SHA-256 digest.")?
+    }
+}
+
+fn archive_digest(release: Release, file: str) -> str fails { Invalid } {
+    let digest = ""
+    for asset in release.assets {
+        if asset.name != file { continue }
+        insist(digest.is_empty(), "invalid_release", "Duplicate source archive.")?
+        digest = std.text.strip_prefix(asset.digest ?? "", "sha256:") ?? ""
+        check_digest(digest)?
+    }
+    insist(!digest.is_empty(), "invalid_release", "Missing source archive.")?
+    digest
+}
+
+fn verify_archive(data: [u8], digest: str) fails { Invalid } {
+    insist(std.enc.hex_32(std.crypto.sha256(data)) == digest, "checksum_mismatch", "SHA-256 mismatch.")?
+}
+
+fn download(url: str, limit: str) -> Vec<str> {
+    ["-q", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
+        "--proto-redir", "=https", "--connect-timeout", "5", "--max-time", "30",
+        "--max-filesize", limit.clone(), url.clone()]
+}
+
+fn lookup_release(url: str) -> Release needs { std.sys.Process } fails { Invalid } {
+    let cmd = std.sys.command("/usr/bin/curl")
+    cmd.args = download(url, "1048576")
+    let result: Option<std.sys.Output> = try std.sys.Process.run_status(cmd)
+    let .Some(output) = result else { fail Invalid { code: "network", message: "Cannot run curl." } }
+    if output.status is .Code { code: 22 } && url != RELEASE_API {
+        fail Invalid { code: "release_unavailable", message: "Cannot access the release for this BFA version." }
+    }
+    insist(output.status is .Code { code: 0 }, "network", "Cannot query GitHub releases.")?
+    let parsed: Option<Release> = try std.json.decode<Release>(output.stdout)
+    let .Some(release) = parsed else { fail Invalid { code: "invalid_release", message: "Invalid GitHub response." } }
+    insist(!release.draft && !release.prerelease, "invalid_release", "Expected a stable release.")?
+    release
+}
+
+fn build_name(name: str) -> bool {
+    if !name.starts_with("build-") || name.len() <= 6 { return false }
+    for i in 6..name.len() {
+        let c = name.byte(i)
+        if !std.text.is_ascii_digit(c) && c != "-".byte(0) && c != ".".byte(0) { return false }
+    }
+    std.text.is_ascii_digit(name.byte(6))
+}
+
+fn Library.active(lib: Library, store: str) -> str needs { std.sys.Fs, std.sys.Env } fails { Invalid } {
+    let home = std.sys.Env.var("HOME") ?? ""
+    let name = std.sys.Fs.read_link("$store/current") ?? ""
+    let target = std.sys.Fs.read_link("$home/.local/bin/bfa") ?? ""
+    insist(home.starts_with("/") && home != "/" && build_name(name) &&
+        target == "$store/current/bfa-cli" && !lib.root.is_empty() &&
+        (std.sys.Fs.resolve("$store/$name") ?? "") == lib.root,
+        "unmanaged", "Run the active installed bfa command.")?
+    name
+}
+
+const RELEASE_TAGS: str = "https://api.github.com/repos/Auhely/blood-by-example/releases/tags"
+const BLOOD_FILES: str = "https://github.com/anomalyco/blood/releases/download"
+const MANIFEST: str = "bfa-blood.json"
+
+@derive(std.Json)
+struct PinnedLock { package: str, contents: str }
+
+@derive(std.Json)
+struct Compatibility {
+    schema_version: u64,
+    bfa_version: str,
+    blood_version: str,
+    origin: str = BLOOD_FILES,
+    macos_arm64: str,
+    linux_arm64: str,
+    linux_x86_64: str,
+    catalog: str,
+    locks: Vec<PinnedLock>,
+}
+
+struct CompilerArchive { host: str, digest: str }
+
+fn compiler_archive(plan: Compatibility, os: std.os.Os, arch: Option<std.os.CpuArch>) -> CompilerArchive fails { Invalid } {
+    if os == .MacOs && arch is .Some(.Aarch64) {
+        return CompilerArchive { host: "macos-arm64", digest: plan.macos_arm64.clone() }
+    }
+    if os == .Linux && arch is .Some(.Aarch64) {
+        return CompilerArchive { host: "linux-arm64", digest: plan.linux_arm64.clone() }
+    }
+    if os == .Linux && arch is .Some(.X86_64) {
+        return CompilerArchive { host: "linux-x86_64", digest: plan.linux_x86_64.clone() }
+    }
+    fail Invalid { code: "unsupported_platform", message: "No compatible Blood for this platform." }
+}
+
+fn read_plan(release: Release, version: str) -> Compatibility needs { std.sys.Process } fails { Invalid } {
+    let pinned: Option<str> = try archive_digest(release, MANIFEST)
+    let .Some(digest) = pinned else {
+        fail Invalid { code: "invalid_release", message: "Missing or invalid bfa-blood.json digest." }
+    }
+    let cmd = std.sys.command("/usr/bin/curl")
+    cmd.args = download("$RELEASE_FILES/v$version/$MANIFEST", "1048576")
+    let response: Option<std.sys.Output> = try std.sys.Process.run_status(cmd)
+    let .Some(output) = response else { fail Invalid { code: "network", message: "Cannot fetch manifest." } }
+    insist(output.status is .Code { code: 0 }, "network", "Cannot fetch manifest.")?
+    verify_archive(output.stdout, digest)?
+    parse_plan(output.stdout, version)?
+}
+
+fn parse_plan(text: str, version: str) -> Compatibility fails { Invalid } {
+    let parsed: Option<Compatibility> = try std.json.decode<Compatibility>(text)
+    let .Some(plan) = parsed else { fail Invalid { code: "invalid_release", message: "Invalid Blood manifest." } }
+    insist(plan.schema_version == 1 && plan.bfa_version == version, "invalid_release", "Unexpected manifest version.")?
+    insist(plan.origin == BLOOD_FILES, "invalid_release", "Unexpected Blood origin.")?
+    version_parts(plan.blood_version)?
+    for hash in [plan.macos_arm64.clone(), plan.linux_arm64.clone(), plan.linux_x86_64.clone()] {
+        check_digest(hash)?
+    }
+    let catalog: Option<Catalog> = try std.json.decode<Catalog>(plan.catalog)
+    let .Some(index) = catalog else { fail Invalid { code: "invalid_release", message: "Invalid release catalog." } }
+    insist(index.blood_version == plan.blood_version && index.schema_version == 1 && !index.examples.is_empty(),
+        "invalid_release", "Incompatible Blood catalog.")?
+    let pending: Set<str> = Set.new()
+    for entry in index.examples {
+        validate(entry)?
+        if entry.locked { insist(pending.insert(entry.package.clone()), "invalid_release", "Duplicate package.")? }
+    }
+    for pin in plan.locks {
+        insist(pending.remove(pin.package) && !pin.contents.is_empty(), "invalid_release", "Unexpected lockfile.")?
+    }
+    insist(pending.is_empty() && !plan.locks.is_empty(), "invalid_release", "Missing lockfile.")?
+    plan
+}
+
+fn compiler_ok(path: str, version: str, cwd: str) -> bool needs { std.sys.Process } {
+    let text = probe(path, ["--version"], cwd)
+    text == "blood $version" || text.starts_with("blood $version ")
+}
+
+fn Library.compiler(lib: Library, store: str, stage: str, plan: Compatibility) -> str
+    needs { std.sys.Fs, std.sys.Process } fails { Invalid, std.sys.IoError } {
+    let version = plan.blood_version
+    let asset = compiler_archive(plan, std.os.target(), std.os.host_arch_raw())?
+    let active = lib.path("blood")
+    if compiler_ok(active, version, stage) { return active }
+    let base = "$store/toolchains"
+    std.sys.Fs.make_dir_all(base)?
+    insist(std.sys.Fs.stat(base)?.kind == .Dir, "invalid_toolchain", "Expected a private directory.")?
+    let dest = "$base/v$version"
+    if std.sys.Fs.exists(dest)? {
+        insist(std.sys.Fs.stat(dest)?.kind == .Dir && std.sys.Fs.stat("$dest/blood")?.kind == .File &&
+            compiler_ok("$dest/blood", version, stage), "invalid_toolchain", "Incompatible private Blood.")?
+        return "$dest/blood"
+    }
+    let archive = "$stage/compiler.tar.gz"
+    let cmd = std.sys.command("/usr/bin/curl")
+    cmd.args = download("$BLOOD_FILES/v$version/blood-$version-${asset.host}.tar.gz", "536870912")
+    cmd.args.push("--max-time")
+    cmd.args.push("300")
+    cmd.args.push("--output")
+    cmd.args.push(archive.clone())
+    cmd.timeout_ns = 310000000000
+    insist(std.sys.Process.run_status(cmd)?.status is .Code { code: 0 }, "network", "Cannot download Blood.")?
+    verify_archive(std.sys.Fs.read(archive)?, asset.digest)?
+    let tmp = "$stage/compiler"
+    std.sys.Fs.create_dir_mode(tmp, 0o700)?
+    let tar = std.sys.command("/usr/bin/tar")
+    tar.cwd = tmp.clone()
+    tar.args = ["-xzf", archive]
+    insist(std.sys.Process.run_status(tar)?.status is .Code { code: 0 }, "archive", "Cannot extract Blood.")?
+    insist(std.sys.Fs.stat("$tmp/blood")?.kind == .File && std.sys.Fs.stat("$tmp/std-store/sysroot.k2")?.kind == .File &&
+        compiler_ok("$tmp/blood", version, stage), "invalid_toolchain", "Unexpected Blood version.")?
+    std.sys.Fs.rename(tmp, dest)?
+    "$dest/blood"
+}
+
+fn apply_plan(root: str, plan: Compatibility)
+    needs { std.sys.Fs } fails { Invalid, std.sys.IoError } {
+    let lib = Library { root: root.clone() }
+    let current: Option<Catalog> = try lib.load_catalog()
+    let .Some(old) = current else { fail Invalid { code: "invalid_catalog", message: "Cannot load candidate catalog." } }
+    let next: Option<Catalog> = try std.json.decode<Catalog>(plan.catalog)
+    let .Some(index) = next else { fail Invalid { code: "invalid_release", message: "Missing catalog." } }
+    insist(std.json.encode(old.examples) == std.json.encode(index.examples),
+        "invalid_release", "Manifest does not match the lessons.")?
+    std.sys.write_text("$root/agents/index.json", plan.catalog)?
+    for pin in plan.locks {
+        let path = "$root/advanced/${pin.package}/package.lock"
+        insist(std.sys.Fs.stat(path)?.kind == .File, "invalid_release", "Expected a regular lockfile.")?
+        std.sys.write_text(path, pin.contents)?
+    }
+}
+
+// A compiler-only update keeps the original executable and lesson sources.
+fn Library.copy_build(lib: Library, stage: str, compiler: str, plan: Compatibility) -> str
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, Invalid } {
+    let root = "$stage/copy"
+    std.sys.Fs.create_dir_mode(root, 0o700)?
+    let pack = std.sys.command("/usr/bin/tar")
+    pack.cwd = lib.root.clone()
+    pack.args = ["--exclude=.blood", "-cf", "$stage/copy.tar", "bfa-cli", "LICENSE", "workspace.blood",
+        "README.md", "README.es.md", "agents", "examples", "advanced"]
+    insist(std.sys.Process.run_status(pack)?.status is .Code { code: 0 }, "install_failed", "Cannot copy BFA.")?
+    let unpack = std.sys.command("/usr/bin/tar")
+    unpack.cwd = root.clone()
+    unpack.args = ["-xf", "$stage/copy.tar"]
+    insist(std.sys.Process.run_status(unpack)?.status is .Code { code: 0 }, "install_failed", "Cannot stage BFA.")?
+    apply_plan(root, plan)?
+    std.sys.Fs.symlink(std.sys.Fs.resolve(compiler)?, "$root/blood")?
+    for pin in plan.locks {
+        let dir = "$root/advanced/${pin.package}"
+        for frozen in [false, true] {
+            let cmd = std.sys.command(compiler)
+            cmd.cwd = dir.clone()
+            cmd.args = ["pkg", "fetch"]
+            if frozen { cmd.args.push("--frozen") }
+            let result = std.sys.Process.run_status(cmd)?
+            insist(result.status is .Code { code: 0 } && (std.sys.Fs.read_text("$dir/package.lock") ?? "") == pin.contents,
+                "invalid_lock", "Blood refused a published lockfile.")?
+        }
+    }
+    root
+}
+
+struct SourceArchive { version: str, file: str, digest: str, plan: Compatibility }
+
+// Build using the release's own installer with a disposable HOME. Only the
+// Blood cache is shared so frozen packages stay available after activation.
+fn Library.stage(lib: Library, stage: str, source: SourceArchive, compiler: str) -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError, Invalid } {
+    let version = source.version
+    let file = source.file
+    let digest = source.digest
+    let path = "$stage/$file"
+    let fetch = std.sys.command("/usr/bin/curl")
+    fetch.args = download("$RELEASE_FILES/v$version/$file", "33554432")
+    fetch.args.push("--output")
+    fetch.args.push(path.clone())
+    let result = std.sys.Process.run_status(fetch)?
+    insist(result.status is .Code { code: 0 }, "network", "Cannot download the source archive.")?
+    verify_archive(std.sys.Fs.read(path)?, digest)?
+    let tar = std.sys.command("/usr/bin/tar")
+    tar.args = ["-xzf", path.clone()]
+    tar.cwd = stage.clone()
+    insist(std.sys.Process.run_status(tar)?.status is .Code { code: 0 }, "archive", "Cannot extract the source archive.")?
+    let root = "$stage/blood-by-example-$version"
+    apply_plan(root, source.plan)?
+    let home = std.sys.Env.var("HOME") ?? ""
+    let env: Vec<str> = Vec.new()
+    for (key, value) in std.sys.Env.vars() {
+        if key != "HOME" && key != "PATH" && key != "BLOOD_TOOLCHAIN" { env.push("$key=$value") }
+    }
+    let temp = "$stage/home"
+    std.sys.Fs.make_dir_all("$temp/.cache")?
+    std.sys.Fs.make_dir_all("$home/.cache/blood")?
+    std.sys.Fs.symlink("$home/.cache/blood", "$temp/.cache/blood")?
+    env.push("HOME=$temp")
+    std.sys.Fs.symlink(compiler, "$temp/blood")?
+    env.push("PATH=$temp:${std.sys.Env.var("PATH") ?? ""}")
+    let install = std.sys.command(compiler)
+    install.cwd = root
+    install.args = ["run", "install.blood"]
+    install.env = .Some(move env)
+    install.timeout_ns = 300000000000
+    let done = std.sys.Process.run_status(install)?
+    insist(done.status is .Code { code: 0 }, "install_failed", "Installation failed. Check Blood and dependencies.")?
+    let pending = "$temp/.local/share/bfa"
+    let candidate = std.sys.Fs.read_link("$pending/current")?
+    insist(build_name(candidate), "install_failed", "Invalid staged build.")?
+    "$pending/$candidate"
+}
+
+fn installed_version(dir: str) -> str needs { std.sys.Process, std.sys.Fs } fails { Invalid, std.sys.IoError } {
+    insist(std.sys.Fs.stat(dir)?.kind == .Dir && std.sys.Fs.stat("$dir/bfa-cli")?.kind == .File,
+        "install_failed", "Invalid build directory.")?
+    let text = probe("$dir/bfa-cli", ["--version", "--json"], dir)
+    let parsed: Option<BuildVersion> = try std.json.decode<BuildVersion>(text)
+    let .Some(info) = parsed else { fail Invalid { code: "install_failed", message: "Unreadable build." } }
+    let .Some(catalog) = info.catalog else { fail Invalid { code: "install_failed", message: "Missing catalog." } }
+    let compiler = probe("$dir/blood", ["--version"], dir)
+    insist(info.ok && info.command == "version" && catalog.lessons > 0 &&
+        (compiler == "blood ${catalog.blood_version}" || compiler.starts_with("blood ${catalog.blood_version} ")),
+        "install_failed", "Invalid build or incompatible compiler.")?
+    info.bfa_version
+}
+
+// The previous pointer travels with the new build. One rename commits
+// both, so a failure or interruption cannot separate them.
+fn activate(store: str, name: str) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let link = "$store/.switch-${std.sys.Process.pid()}"
+    std.sys.Fs.symlink(name, link)?
+    errdefer { std.sys.Fs.remove(link) ?? () }
+    std.sys.Fs.rename(link, "$store/current")?
+}
+
+fn Library.apply_update(lib: Library, store: str, archive: Option<SourceArchive>, mut report: Update)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { Invalid, std.sys.IoError } {
+    let lock = std.sys.Fs.open("$store/install.lock", .ReadWriteCreateNoFollow)?
+    defer { std.sys.Fs.close(move lock) ?? () }
+    std.sys.Fs.lock(lock, .Exclusive)?
+    let old = lib.active(store)?
+    let .Some(source) = archive else {
+        let name = std.sys.Fs.read_text(lib.path(".previous")) ?? ""
+        insist(build_name(name) && name != old, "no_previous", "No previous update to restore.")?
+        let previous = installed_version("$store/$name")?
+        let prior = Library { root: "$store/$name" }
+        report.blood_current = current_blood(prior)?
+        activate(store, name)?
+        report.current = move previous
+        report.status = "rolled_back"
+        return
+    }
+    let id = std.sys.Process.pid()
+    let stage = "$store/.stage-$id"
+    std.sys.Fs.create_dir_mode(stage, 0o700)?
+    defer { std.sys.Fs.remove_tree(stage) ?? () }
+    let version = source.version
+    let compiler = lib.compiler(store, stage, source.plan)?
+    let candidate = if version == BFA_VERSION { lib.copy_build(stage, compiler, source.plan)? }
+        else { lib.stage(stage, source, compiler)? }
+    let target = Library { root: candidate.clone() }
+    insist(current_blood(target)? == source.plan.blood_version, "version_mismatch", "Unexpected compiler in candidate.")?
+    for pin in source.plan.locks {
+        insist((std.sys.Fs.read_text("$candidate/advanced/${pin.package}/package.lock") ?? "") == pin.contents,
+            "invalid_lock", "Installed lockfile differs from manifest.")?
+    }
+    insist(installed_version(candidate)? == version, "version_mismatch", "Unexpected version in the archive.")?
+    let name = "build-$version-$id"
+    let attempt = 0u64
+    while std.sys.Fs.exists("$store/$name")? {
+        attempt += 1
+        name = "build-$version-$id-$attempt"
+    }
+    let dest = "$store/$name"
+    std.sys.write_text("$candidate/.previous", old)?
+    std.sys.Fs.rename(candidate, dest)?
+    errdefer { std.sys.Fs.remove_tree(dest) ?? () }
+    lib.active(store)?
+    activate(store, name)?
+    report.current = version.clone()
+    report.blood_current = source.plan.blood_version.clone()
+    report.status = "updated"
+}
+
+fn current_blood(lib: Library) -> str needs { std.sys.Fs } fails { Invalid } {
+    let parsed: Option<Catalog> = try lib.load_catalog()
+    let .Some(index) = parsed else { fail Invalid { code: "invalid_catalog", message: "Cannot read catalog." } }
+    version_parts(index.blood_version)?
+    index.blood_version
+}
+
+fn Library.update(lib: Library, mut report: Update)
+    needs { std.sys.Process, std.sys.Fs, std.sys.Env } fails { Invalid, std.sys.IoError } {
+    let store = "${std.sys.Env.var("HOME") ?? ""}/.local/share/bfa"
+    if report.action != "check" { lib.active(store)? }
+    if report.action == "rollback" {
+        lib.apply_update(store, .None, mut report)?
+        return
+    }
+    report.blood_current = current_blood(lib)?
+    let only = report.action == "blood"
+    let url = if only { "$RELEASE_TAGS/v$BFA_VERSION" } else { RELEASE_API }
+    let release = lookup_release(url)?
+    let version = std.text.strip_prefix(release.tag_name, "v") ?? ""
+    insist(!only || version == BFA_VERSION, "invalid_release", "Wrong release for this BFA.")?
+    let upgrade = newer(BFA_VERSION, version)?
+    report.latest = .Some(version.clone())
+    if !upgrade && version != BFA_VERSION { report.status = "ahead"; return }
+    let plan = read_plan(release, version)?
+    report.blood_latest = .Some(plan.blood_version.clone())
+    let change = newer(report.blood_current, plan.blood_version)?
+    insist(change || report.blood_current == plan.blood_version, "invalid_release", "Refusing a compiler downgrade.")?
+    if !upgrade && !change { report.status = "current"; return }
+    let file = "blood-by-example-$version.tar.gz"
+    let digest = if upgrade { archive_digest(release, file)? } else { "" }
+    if report.action == "check" { report.status = "available"; return }
+    lib.apply_update(store, .Some(SourceArchive { version, file, digest, plan }), mut report)?
+}
+
+fn Library.update_report(lib: Library, args: Vec<str>) -> Update needs { std.sys.Process, std.sys.Fs, std.sys.Env } {
+    let action = if args.len() == 1 { "install" } else if args == ["update", "--check"] { "check" }
+        else if args == ["update", "--blood"] { "blood" }
+        else if args == ["update", "--rollback"] { "rollback" } else { "invalid" }
+    let report = Update { action }
+    try {
+        insist(report.action != "invalid", "usage", "Usage: bfa update [--check|--blood|--rollback] [--json]")?
+        lib.update(mut report)?
+        report.ok = true
+    } catch {
+        Invalid { code, message, .. } => { report.error = .Some(Invalid { code, message }) },
+        std.sys.IoError { .. } => {
+            report.error = .Some(Invalid { code: "io", message: "Check permissions and required tools." })
+        },
+    }
+    report
+}
+
+fn update_text(report: Update, ui: Screen) -> str {
+    let out = banner(ui)
+    if report.error is .Some(problem) {
+        let hint = match problem.code {
+            "usage" => "bfa update [--check|--blood|--rollback] [--json]",
+            "unmanaged" => "Ejecuta el comando bfa de la instalación activa.",
+            "network" => "Comprueba la conexión a GitHub y curl.",
+            "no_previous" => "No hay una actualización anterior que deshacer.",
+            "checksum_mismatch" => "El SHA-256 de la descarga no coincide.",
+            "invalid_release" => "Comprueba la publicación y su manifiesto bfa-blood.json.",
+            "release_unavailable" => "No se pudo consultar la publicación de esta versión de BFA.",
+            "invalid_toolchain" => "El compilador privado no coincide con la versión esperada.",
+            "invalid_lock" => "Blood rechazó los bloqueos publicados.",
+            "unsupported_platform" => "No hay un Blood compatible para esta plataforma.",
+            _ => "Revisa las herramientas, los permisos y la instalación.",
+        }
+        return "$out\n  Error · ${problem.code}  ${ui.say(problem.message, hint)}\n"
+    }
+    if report.latest is .Some(version) {
+        let label = if report.action == "blood" { ui.say("Installed BFA", "BFA instalado") }
+            else { ui.say("Latest stable", "Última estable") }
+        out.push("\n  $label  v$version\n")
+    }
+    if !report.blood_current.is_empty() {
+        out.push("  Blood  ${report.blood_current}")
+        if report.blood_latest is .Some(target) && target != report.blood_current { out.push(" → $target") }
+        out.push("\n")
+    }
+    let status = match report.status {
+        "available" => ui.say("Update available → bfa update", "Actualización disponible → bfa update"),
+        "updated" => ui.say("Updated · undo with bfa update --rollback", "Actualizada · deshacer con bfa update --rollback"),
+        "rolled_back" => ui.say("Previous version restored", "Versión anterior restaurada"),
+        "ahead" => ui.say("This build is newer", "Esta compilación es más reciente"),
+        _ => ui.say("Up to date", "Al día"),
+    }
+    out.push("  $status  ·  v${report.current}\n")
+    out
+}

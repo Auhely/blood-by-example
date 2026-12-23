@@ -1,20 +1,20 @@
 namespace install
 
-// Published SHA256SUMS.txt for anomalyco/blood v0.0.19. Changing the
+// Published SHA256SUMS.txt for anomalyco/blood v0.0.20. Changing the
 // catalog's compiler requires reviewing the release and its hashes together.
-const VERSION: str = "0.0.19"
+const VERSION: str = "0.0.20"
 
 struct Asset { host: str, sha256: str }
 
 fn release(os: std.os.Os, arch: Option<std.os.CpuArch>) -> Asset fails { Problem } {
     if os == .MacOs && arch is .Some(.Aarch64) {
-        return Asset { host: "macos-arm64", sha256: "7cbb55dae59d7224e2d1fb1c6a204a4d360105c258f7a8a0e463637ced922128" }
+        return Asset { host: "macos-arm64", sha256: "37dc883a2d77a5331526331da3afc10ed796ebaae739c5d676e05614f3cd4d92" }
     }
     if os == .Linux && arch is .Some(.Aarch64) {
-        return Asset { host: "linux-arm64", sha256: "248d179c4d42c238a05ab8508b5de2c9ee32782290532274e8056393e46d1e90" }
+        return Asset { host: "linux-arm64", sha256: "0a743a752bc9577bb88f3b4a73ca159025f5397d893754c868adaec1799b280c" }
     }
     if os == .Linux && arch is .Some(.X86_64) {
-        return Asset { host: "linux-x86_64", sha256: "1ed9c1a22f26a5de04901a0cd2ac4e5dc86fc74dc1151231d30cc01f88a1b9c8" }
+        return Asset { host: "linux-x86_64", sha256: "84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7" }
     }
     fail Problem { message: "No Blood $VERSION download for this platform" }
 }
@@ -83,10 +83,10 @@ fn unpack(tmp: str) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys
 }
 
 test "exact compiler version including optional build metadata" {
-    assert matches_version("blood 0.0.19\n")
-    assert matches_version("blood 0.0.19 (#build)")
-    assert !matches_version("blood 0.0.190")
-    assert !matches_version("blood 0.0.19-dev")
+    assert matches_version("blood 0.0.20\n")
+    assert matches_version("blood 0.0.20 (#build)")
+    assert !matches_version("blood 0.0.200")
+    assert !matches_version("blood 0.0.20-dev")
 }
 
 test "only allow published artifacts" {
@@ -150,10 +150,53 @@ fn provision(home: str, store: str, yes: bool) -> str
     "$dest/blood"
 }
 
+@derive(std.Json)
+struct PublishedLock { package: str, contents: str }
+@derive(std.Json)
+struct PublishedToolchain {
+    schema_version: u64 = 1,
+    bfa_version: str,
+    blood_version: str,
+    origin: str = "https://github.com/anomalyco/blood/releases/download",
+    macos_arm64: str,
+    linux_arm64: str,
+    linux_x86_64: str,
+    catalog: str,
+    locks: Vec<PublishedLock>,
+}
+
+// Emit only the payload embedded in this tested installer, never the caller's cwd.
+fn manifest(version: str) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, Problem } {
+    let tmp = "${std.sys.temp_dir()}/bfa-manifest-${std.sys.Process.pid()}"
+    std.sys.Fs.create_dir_mode(tmp, 0o700)?
+    defer { std.sys.Fs.remove_tree(tmp) ?? () }
+    let root = unpack(tmp)?
+    let locks: Vec<PublishedLock> = Vec.new()
+    for child in std.sys.Fs.list("$root/advanced")? {
+        if child.kind != .Dir { continue }
+        let path = "$root/advanced/${child.name}/package.lock"
+        if std.sys.Fs.exists(path)? {
+            locks.push(PublishedLock { package: child.name.clone(), contents: std.sys.Fs.read_text(path) ?? "" })
+        }
+    }
+    let catalog = std.sys.Fs.read_text("$root/agents/index.json") ?? ""
+    require(!catalog.is_empty() && !locks.is_empty(), "Incomplete release payload")?
+    let data = PublishedToolchain {
+        bfa_version: version.clone(), blood_version: VERSION,
+        macos_arm64: release(.MacOs, .Some(.Aarch64))?.sha256,
+        linux_arm64: release(.Linux, .Some(.Aarch64))?.sha256,
+        linux_x86_64: release(.Linux, .Some(.X86_64))?.sha256,
+        catalog, locks,
+    }
+    std.sys.Stdio.write_out("${std.json.encode(data)}\n")?
+}
+
 fn bootstrap(args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
     fails { std.sys.IoError, Problem } {
-    let usage = "BFA  /  Blood for Agents   ·   Auhely Labs\n\n  ./bfa-install              Install or update BFA\n  ./bfa-install --yes        Allow a private Blood $VERSION download\n  ./bfa-install --uninstall  Remove bfa and keep data\n"
+    let usage = "BFA  /  Blood for Agents   ·   Auhely Labs\n\n  ./bfa-install              Install or update BFA\n  ./bfa-install --yes        Allow a private Blood $VERSION download\n  ./bfa-install --manifest VERSION  Print compatibility data for a release\n  ./bfa-install --uninstall  Remove bfa and keep data\n"
     if args == ["--help"] || args == ["-h"] { std.sys.Stdio.write_out(usage)?; return }
+    if args.len() == 2 && args[0] == "--manifest" { manifest(args[1])?; return }
     let uninstall = args == ["--uninstall"]
     let yes = args == ["--yes"]
     require(args.is_empty() || yes || uninstall, usage)?

@@ -2,7 +2,7 @@
 
 **English** · [Español](README.es.md) · [First 20 lessons](../README.md) · [Blood for Agents](../agents/README.md)
 
-Each lesson is an independent Blood 0.0.19 package. Start at the repository root for each guide. Choose a package and run its commands inside that directory. The root workspace runs lessons 01–20 only.
+Each lesson is an independent Blood 0.0.20 package. Start at the repository root for each guide. Choose a package and run its commands inside that directory. The root workspace runs lessons 01–20 only.
 
 Lessons 31–35 and 37 use locked packages from the official Blood repository. The first fetch needs network access. Lesson 31 uses loopback. Redis, the desktop window and WebAssembly have extra steps. The C example needs a C compiler. Tested on macOS arm64.
 

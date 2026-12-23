@@ -381,6 +381,32 @@ fn matches_question(entry: Entry, terms: Vec<str>) -> bool {
     true
 }
 
+// Rewrite complete expressions only after the literal search has failed.
+// Keep other words, especially negations and qualifiers, in the query.
+fn equivalents(terms: Vec<str>) -> Vec<str> {
+    let text = " ${std.text.join(terms, " ")} "
+    for (phrase, meaning) in [
+        ("responda bien", "respuesta correcta"), ("responde bien", "respuesta correcta"),
+        ("that responds successfully", "successful response"), ("that responds correctly", "valid reply"),
+        ("responds successfully", "successful response"), ("responds correctly", "valid reply"),
+        ("responda correctamente", "respuesta correcta"),
+        ("duplicados lista", "duplicados"), ("duplicados arreglo", "duplicados"),
+        ("duplicate items from list", "duplicates"), ("duplicates from list", "duplicates"),
+        ("deduplicate list", "remove duplicates"), ("borrar duplicados", "eliminar duplicados"),
+        ("cortar peticion", "cancelar peticion"), ("abortar solicitud", "cancelar solicitud"),
+        ("abort slow request", "cancel slow request"), ("stop slow request", "cancel slow request"),
+        ("tiempo maximo", "limite tiempo"), ("time out", "timeout"),
+        ("retry exponentially", "exponential retries"),
+        ("tareas mismo tiempo", "tareas paralelo"),
+        ("tasks at once", "tasks concurrently"), ("simular reloj", "reloj simulado"),
+        ("mock clock", "fake clock"), ("sin escribir disco", "sin tocar disco"),
+        ("without writing disk", "without touching disk"),
+    ] {
+        text = text.replace(" $phrase ", " $meaning ")
+    }
+    std.text.split_whitespace(text)
+}
+
 // Prefer a complete, explicitly listed phrase to arbitrary substrings.
 // Keep the original rules for single tokens and partial technical terms.
 fn exact_phrase(entry: Entry, query: str) -> bool {
@@ -418,6 +444,14 @@ fn search(entries: Vec<Entry>, query: str) -> Vec<Lesson> fails { Invalid } {
     if terms.is_empty() { return hits }
     for i in 0..entries.len() {
         if matches_question(entries[i], terms) { hits.push(describe(i, entries[i])) }
+    }
+    if hits.is_empty() {
+        let related = equivalents(terms)
+        if related != terms {
+            for i in 0..entries.len() {
+                if matches_question(entries[i], related) { hits.push(describe(i, entries[i])) }
+            }
+        }
     }
     hits
 }

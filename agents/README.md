@@ -4,17 +4,17 @@
 
 [English lessons](../README.md) · [Lecciones en español](../README.es.md) · [Contributing](../CONTRIBUTING.md)
 
-BFA is the task index for Blood by Example. Use this index to locate a tested pattern in Blood 0.0.19. Pick the smallest matching example, read its function and tests, then check the behavior in the target project. These are standalone teaching packages. Their internal functions are not a public API.
+BFA is the task index for Blood by Example. Use this index to locate a tested pattern in Blood 0.0.20. Pick the smallest matching example, read its function and tests, then check the behavior in the target project. These are standalone teaching packages. Their internal functions are not a public API.
 
 ## Install the bfa command
 
 ### Linux · ARM64 and AMD64
 
-Download `SHA256SUMS.txt` and the matching archive from [v0.2.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.2.0) into an empty directory. Use `arm64` for `aarch64` or `amd64` for `x86_64` with x86-64-v3. The installer includes all 40 lessons. You need internet access, a writable home directory and the [Linux prerequisites](../docs/linux.md). Ubuntu 24.04 with Clang 19 is recommended. On Debian 13, Blood 0.0.19 can refuse the native link for lesson 37.
+Download `SHA256SUMS.txt` and the matching archive from [v0.3.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.3.0) into an empty directory. Use `arm64` for `aarch64` or `amd64` for `x86_64` with x86-64-v3. The installer includes all 40 lessons. You need internet access, a writable home directory and the [Linux prerequisites](../docs/linux.md). Ubuntu 24.04 with Clang 19 is recommended. On Debian 13, Blood 0.0.20 can refuse the native link for lesson 37.
 
 ```sh
 arch=arm64  # or amd64
-file="bfa-install-v0.2.0-linux-$arch.tar.gz"
+file="bfa-install-v0.3.0-linux-$arch.tar.gz"
 grep -F "  $file" SHA256SUMS.txt | sha256sum -c - &&
   tar -xzf "$file" && ./bfa-install
 export PATH="$HOME/.local/bin:$PATH"
@@ -23,20 +23,20 @@ bfa doctor
 bfa lesson deadline
 ```
 
-The installer looks for Blood 0.0.19 on your `PATH`, in BFA and in the standard Blood installation. If missing, it asks before downloading the [official release](https://github.com/anomalyco/blood/releases/tag/v0.0.19). Press `y` to accept. It checks the SHA-256 pinned in the [source](../installer/bootstrap.blood) before extracting to `~/.local/share/bfa/toolchains/v0.0.19`. This copy is private to BFA. Other versions and shell settings stay intact.
+The installer looks for Blood 0.0.20 on your `PATH`, in BFA and in the standard Blood installation. If missing, it asks before downloading the [official release](https://github.com/anomalyco/blood/releases/tag/v0.0.20). Press `y` to accept. It checks the SHA-256 pinned in the [source](https://github.com/Auhely/blood-by-example/blob/v0.3.0/installer/bootstrap.blood) before extracting to `~/.local/share/bfa/toolchains/v0.0.20`. This copy is private to BFA. Other versions and shell settings stay intact.
 
 For automation, use `./bfa-install --yes`. To remove the command and keep the data and compiler, use `./bfa-install --uninstall`. Run the installer again to update BFA. The installer is written in Blood and uses the system utilities `curl` and `tar`.
 
 ### From source · Apple Silicon and Linux
 
-On macOS 15 or newer, use Xcode Command Line Tools and [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19). BFA v0.2.0 ships for Mac as source. Download `blood-by-example-0.2.0.tar.gz` and `SHA256SUMS.txt` from the same release. In a fresh directory, verify the archive before extracting it.
+On macOS 15 or newer, use Xcode Command Line Tools and [Blood 0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20). BFA v0.3.0 ships for Mac as source. Download `blood-by-example-0.3.0.tar.gz` and `SHA256SUMS.txt` from the same release. In a fresh directory, verify the archive before extracting it.
 
 ```sh
-grep -F '  blood-by-example-0.2.0.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
-  tar -xzf blood-by-example-0.2.0.tar.gz && cd blood-by-example-0.2.0
+grep -F '  blood-by-example-0.3.0.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
+  tar -xzf blood-by-example-0.3.0.tar.gz && cd blood-by-example-0.3.0
 ```
 
-From the root of a trusted checkout, with Blood 0.0.19 on your `PATH`, run the [Blood installer](../install.blood).
+With Blood 0.0.20 on your `PATH`, run the [Blood installer](../install.blood).
 
 ```sh
 blood run install.blood
@@ -56,6 +56,37 @@ You can move the source checkout after installation. Result paths are relative t
 
 To remove the command, run `blood run install.blood -- --uninstall` from the repository. This removes the `~/.local/bin/bfa` link. Copies and build caches remain in `~/.local/share/bfa` for you to review before deleting them.
 
+## Find and read lessons
+
+If you use v0.2.0, install v0.3.0 using the steps above. This version introduces the `update` command.
+
+```sh
+bfa find "first server that responds correctly"
+bfa find repilcas
+bfa show 20
+bfa show replicas --json
+bfa update --check --json
+```
+
+When the original lookup finds nothing, BFA tries equivalent English and Spanish expressions. For a single typo, including an adjacent swap, the terminal suggests a correction only when it is unambiguous and finds a single lesson. `find --json` keeps its v1 format. Suggestions leave `results` empty.
+
+`show` accepts a number or package name and reads files without launching the compiler. Its JSON includes metadata in `lesson`, the full source with embedded tests in `code`, their names in `test_names`, and both guides in `guide_en` and `guide_es`. The `lesson.verified`, `lesson.tests` and `lesson.output` fields stay `null`. Run `lesson` to verify behavior.
+
+### Update an installation
+
+```sh
+bfa update --check    # Check BFA and Blood without installing
+bfa update            # Update BFA and its compatible Blood compiler
+bfa update --blood    # Keep BFA and update only its private compiler
+bfa update --rollback # Restore both offline
+```
+
+All four commands accept `--json`. The `current` and `latest` fields refer to BFA. `blood_current` and `blood_latest` report the active and proposed compiler. A checkout can check for updates. Use the active command in `~/.local/bin` to install or restore a build.
+
+Running `update` or `update --blood` authorizes downloads without another prompt. BFA reads `bfa-blood.json` from the latest stable release or, with `--blood`, the installed tag. It selects only the compiler tested for that BFA version. A missing tag or manifest leaves the installation unchanged. Unpublished previews have no release tag.
+
+BFA checks the manifest and source archive against GitHub SHA-256 digests. These come from the same service and provide no independent signature. When needed, BFA downloads Blood from the official repository, checks its digest and version and stores it under `~/.local/share/bfa/toolchains/`. The system compiler stays unchanged. A compiler-only update copies the CLI and lessons, applies the published catalog and lockfiles and verifies frozen dependencies before switching `current`. Keep the previous build and compiler for offline rollback. Both builds share the package cache.
+
 ## Diagnose your environment
 
 ```sh
@@ -73,7 +104,7 @@ The diagnostic JSON is identical in both languages. Read `checks[].id`, `status`
 
 ## Test changes in a development checkout
 
-From the repository root, with Blood 0.0.19 on your `PATH`, build the CLI and look up a lesson.
+From the repository root, with Blood 0.0.20 on your `PATH`, build the CLI and look up a lesson.
 
 ```sh
 (cd agents && blood build -o ../bfa)

@@ -126,7 +126,7 @@ fn build_native() needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdi
     let data = "$tmp/data"
     std.sys.Fs.make_dir_all(src)?
     copy_lessons(".", data)?
-    for file in ["package.blood", "bfa.blood", "check.blood", "console.blood", "doctor.blood", "tests.blood"] {
+    for file in ["package.blood", "bfa.blood", "check.blood", "console.blood", "doctor.blood", "suggest.blood", "show.blood", "update.blood", "tests.blood"] {
         copy_file("agents/$file", "$data/agents/$file")?
     }
     for file in ["main.blood", "bootstrap.blood"] {
