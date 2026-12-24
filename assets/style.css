@@ -135,3 +135,8 @@ footer .wrap{font-size:13px;min-height:75px}footer span{display:none}
 }
 @media(max-width:440px){.locale svg{display:none}nav{gap:12px}.brand{font-size:16px}.brand img{width:22px}.theme{margin-left:-5px}li code{display:none}li .icon{margin-left:auto}.actions .button{padding:0 11px;font-size:13px}.caption>svg{display:none}.snippet pre,details pre{white-space:pre-wrap;overflow-wrap:anywhere}}
 @media(max-width:360px){.git{display:none}.actions svg{display:none}.copy span{position:absolute;clip-path:inset(50%)}.brand{gap:5px}}
+@media(max-width:520px){
+.bar{height:auto;flex-direction:column;gap:5px;padding-block:12px 8px}
+.bar nav{width:100%;justify-content:space-between;gap:7px}
+.bar nav a{min-height:34px}
+}
