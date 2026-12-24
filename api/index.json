@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "blood_version": "0.0.19",
+  "blood_version": "0.0.22",
   "examples": [
     {
       "package": "hello",
