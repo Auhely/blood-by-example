@@ -482,7 +482,7 @@ fn Library.load_catalog(lib: Library) -> Catalog needs { std.sys.Fs }
     catalog
 }
 
-fn Library.execute(lib: Library, args: Vec<str>, json: bool, mut response: Response)
+fn Library.execute(lib: Library, args: Vec<str>, json: bool, mut response: Response, mut total: Option<u64>)
     needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, Invalid } {
     let mode = response.command.clone()
@@ -496,6 +496,7 @@ fn Library.execute(lib: Library, args: Vec<str>, json: bool, mut response: Respo
         || (mode == "lesson" && args.len() == 2)
     if !valid || args.contains("--json") { fail Invalid { code: "usage", message: usage } }
     let catalog = lib.load_catalog()?
+    total = .Some(catalog.examples.len())
     let version = catalog.blood_version
     response.blood_version = .Some(version.clone())
     if mode == "find" {
@@ -534,21 +535,22 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.St
         args.pop() ?? ""
     }
     let mode = if args.is_empty() { "all" } else { args[0].clone() }
+    let total: Option<u64> = .None
     let response = Response { command: mode, results: Vec.new() }
     if !json {
-        Library {}.execute(args, false, mut response)?
+        Library {}.execute(args, false, mut response, mut total)?
         return 0
     }
-    Library {}.collect(args, mut response)
+    Library {}.collect(args, mut response, mut total)
     std.sys.Stdio.write_out("${std.json.encode(response)}\n")?
     if response.ok { 0 } else { 1 }
 }
 
 // Both entry points use the same report and error mapping.
-fn Library.collect(lib: Library, args: Vec<str>, mut response: Response)
+fn Library.collect(lib: Library, args: Vec<str>, mut response: Response, mut total: Option<u64>)
     needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } {
     try {
-        lib.execute(args, true, mut response)?
+        lib.execute(args, true, mut response, mut total)?
         response.ok = true
     } catch {
         Invalid { code, message, failed_tests } => {

@@ -10,7 +10,7 @@ Aprende [Blood](https://github.com/anomalyco/blood) con 40 ejemplos ejecutables 
 
 ## Ejecuta tu primer ejemplo
 
-Usa [Blood 0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20) en el PATH. Blood está en prealfa y otras versiones pueden comportarse de forma distinta.
+Usa [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22) en el PATH. Blood está en prealfa y otras versiones pueden comportarse de forma distinta.
 
 ```sh
 git clone https://github.com/Auhely/blood-by-example.git
@@ -24,9 +24,9 @@ Verás `Hello, Barranquilla!` y una prueba superada. Ejecuta las lecciones 01–
 
 ## Busca y prueba una lección
 
-Descarga [Blood for Agents v0.3.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.3.0). En Linux, [elige el instalador nativo](agents/README.es.md#instala-el-comando-bfa) para ARM64 o AMD64. Incluye las lecciones y puede descargar Blood si te falta. En Mac con Apple Silicon usa el paquete de fuentes y las herramientas de línea de comandos de Xcode.
+Descarga [Blood for Agents v0.4.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.4.0). En Linux, [elige el instalador nativo](agents/README.es.md#instala-el-comando-bfa) para ARM64 o AMD64. Incluye las lecciones y puede descargar Blood si te falta. En Mac con Apple Silicon usa el paquete de fuentes y las herramientas de línea de comandos de Xcode.
 
-Si usas v0.2.0, vuelve a instalar para obtener el comando `update`. Para instalar v0.3.0 desde una copia de confianza con Blood 0.0.20 en el PATH, ejecuta lo siguiente desde la raíz.
+Si usas v0.2.0, vuelve a instalar para obtener el comando `update`. Para instalar v0.4.0 desde una copia de confianza con Blood 0.0.22 en el PATH, ejecuta lo siguiente desde la raíz.
 
 ```sh
 blood run install.blood
@@ -111,4 +111,4 @@ Cada ejemplo avanzado es un paquete independiente. [Consulta el índice avanzado
 
 Ejecuta `blood check` y `blood test` en la raíz para las lecciones 01–20. Sigue cada lección avanzada desde su carpeta. Para verificar ambos recorridos con Blood, ejecuta `blood run agents/check.blood` en la raíz. Descarga las dependencias fijadas y ejecuta los programas, incluida una petición HTTP local y una función en C. Probado en macOS arm64.
 
-[Aporta una lección](CONTRIBUTING.md) · [Ejemplos oficiales](https://github.com/anomalyco/blood/tree/v0.0.20/examples) · [Licencia MIT](LICENSE)
+[Aporta una lección](CONTRIBUTING.md) · [Ejemplos oficiales](https://github.com/anomalyco/blood/tree/v0.0.22/examples) · [Licencia MIT](LICENSE)

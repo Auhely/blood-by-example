@@ -2,17 +2,33 @@
 
 [English](README.md) · **Español** · [Lecciones](../README.es.md) · [Contribuir](../CONTRIBUTING.md)
 
-BFA organiza el código de Blood by Example por tarea. Los ejemplos se probaron con Blood 0.0.20. Sus funciones internas sirven como referencia para adaptar el patrón a otro proyecto.
+BFA organiza el código de Blood by Example por tarea. Los ejemplos se probaron con Blood 0.0.22. Sus funciones internas sirven como referencia para adaptar el patrón a otro proyecto.
+
+## Skill para agentes
+
+La [skill bfa](../skills/bfa/SKILL.md) orienta al agente para elegir entre buscar, leer y verificar. Usa los comandos disponibles en la instalación activa. La skill se distribuye por separado del ejecutable.
+
+En una copia de confianza que contenga `skills/bfa`, ejecuta desde la raíz del repositorio estos comandos para que Codex la descubra en tus proyectos. El enlace sigue los cambios de esta copia.
+
+```sh
+mkdir -p "$HOME/.agents/skills"
+dest="$HOME/.agents/skills/bfa"
+if [ -d "$PWD/skills/bfa" ] && [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+  ln -s "$PWD/skills/bfa" "$dest"
+fi
+```
+
+Prueba con «Usa $bfa para explicarme cuándo elegir race_ok frente a race sin ejecutar la lección». Si solo quieres comprobar el ejemplo, pide «Usa $bfa para verificar replicas y dime cuántas pruebas pasaron».
 
 ## Instala el comando bfa
 
 ### Linux · ARM64 y AMD64
 
-Descarga `SHA256SUMS.txt` y el archivo de tu arquitectura desde [v0.3.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.3.0) en una carpeta vacía. Usa `arm64` para `aarch64` o `amd64` para `x86_64` con x86-64-v3. El instalador incluye las 40 lecciones. Necesitas conexión, permisos de escritura en tu directorio personal y los [requisitos de Linux](../docs/linux.md). Recomendamos Ubuntu 24.04 con Clang 19. En Debian 13, Blood 0.0.20 puede rechazar el enlace nativo de la lección 37.
+Descarga `SHA256SUMS.txt` y el archivo de tu arquitectura desde [v0.4.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.4.0) en una carpeta vacía. Usa `arm64` para `aarch64` o `amd64` para `x86_64` con x86-64-v3. El instalador incluye las 40 lecciones. Necesitas conexión, permisos de escritura en tu directorio personal y los [requisitos de Linux](../docs/linux.md). Recomendamos Ubuntu 24.04 con Clang 19.
 
 ```sh
 arch=arm64  # o amd64
-file="bfa-install-v0.3.0-linux-$arch.tar.gz"
+file="bfa-install-v0.4.0-linux-$arch.tar.gz"
 grep -F "  $file" SHA256SUMS.txt | sha256sum -c - &&
   tar -xzf "$file" && ./bfa-install
 export PATH="$HOME/.local/bin:$PATH"
@@ -21,20 +37,20 @@ bfa --lang es doctor
 bfa --lang es lesson deadline
 ```
 
-El instalador busca Blood 0.0.20 en el `PATH`, en BFA y en la instalación habitual de Blood. Si falta, te pide permiso para descargarlo de [la versión oficial](https://github.com/anomalyco/blood/releases/tag/v0.0.20). Pulsa `y` para aceptar. Comprueba el SHA-256 fijado en el [código](https://github.com/Auhely/blood-by-example/blob/v0.3.0/installer/bootstrap.blood) antes de extraerlo en `~/.local/share/bfa/toolchains/v0.0.20`. Esta copia es privada para BFA. Conservas las demás versiones y tu configuración de shell.
+El instalador busca Blood 0.0.22 en el `PATH`, en BFA y en la instalación habitual de Blood. Si falta, te pide permiso para descargarlo de [la versión oficial](https://github.com/anomalyco/blood/releases/tag/v0.0.22). Pulsa `y` para aceptar. Comprueba el SHA-256 fijado en el [código](https://github.com/Auhely/blood-by-example/blob/v0.4.0/installer/bootstrap.blood) antes de extraerlo en `~/.local/share/bfa/toolchains/v0.0.22`. Esta copia es privada para BFA. Conservas las demás versiones y tu configuración de shell.
 
 Para automatizar la descarga usa `./bfa-install --yes`. Para retirar el enlace conservando las copias y el compilador usa `./bfa-install --uninstall`. Puedes volver a ejecutar el instalador para actualizar BFA. El instalador está escrito en Blood y usa las utilidades del sistema `curl` y `tar`.
 
 ### Desde el código fuente · Apple Silicon y Linux
 
-En macOS 15 o posterior, usa las herramientas de línea de comandos de Xcode y [Blood 0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20). Para Mac distribuimos BFA v0.3.0 como código fuente. Descarga `blood-by-example-0.3.0.tar.gz` y `SHA256SUMS.txt` de la misma versión. En una carpeta vacía, verifica el archivo antes de extraerlo.
+En macOS 15 o posterior, usa las herramientas de línea de comandos de Xcode y [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22). Para Mac distribuimos BFA v0.4.0 como código fuente. Descarga `blood-by-example-0.4.0.tar.gz` y `SHA256SUMS.txt` de la misma versión. En una carpeta vacía, verifica el archivo antes de extraerlo.
 
 ```sh
-grep -F '  blood-by-example-0.3.0.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
-  tar -xzf blood-by-example-0.3.0.tar.gz && cd blood-by-example-0.3.0
+grep -F '  blood-by-example-0.4.0.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
+  tar -xzf blood-by-example-0.4.0.tar.gz && cd blood-by-example-0.4.0
 ```
 
-Con Blood 0.0.20 en el `PATH`, ejecuta desde la raíz el [instalador en Blood](../install.blood).
+Con Blood 0.0.22 en el `PATH`, ejecuta desde la raíz el [instalador en Blood](../install.blood).
 
 ```sh
 blood run install.blood
@@ -56,7 +72,7 @@ Para retirar el comando, ejecuta `blood run install.blood -- --uninstall` desde 
 
 ## Buscar y leer lecciones
 
-Si usas v0.2.0, instala v0.3.0 con los pasos anteriores. Esta versión incorpora el comando `update`.
+Si usas v0.2.0, instala v0.4.0 con los pasos anteriores. Desde v0.3.0, ejecuta `bfa update` para actualizar BFA y su compilador privado.
 
 ```sh
 bfa --lang es find "primer servidor que responda bien"
@@ -67,6 +83,14 @@ bfa update --check --json
 ```
 
 Si la búsqueda original no encuentra nada, BFA prueba expresiones equivalentes en ambos idiomas. Ante una errata de una letra, incluida una transposición, la terminal propone una corrección cuando hay una única opción y esta identifica una sola lección. `find --json` conserva el formato v1. Una sugerencia deja `results` vacío.
+
+Para recibir una corrección en JSON, usa `bfa find --suggest repilcas --json`. Mantén `--json` al final. Comprueba primero `ok` y `results`. Si la búsqueda no devuelve resultados y una sola corrección identifica una única lección, el campo adicional `suggestion` contiene `{"query":"replicas","package":"replicas","lesson":20}`. Con coincidencias o sin una corrección inequívoca, vale `null`.
+
+Si buscas una diferencia, prueba `bfa find --suggest "race vs race_ok" --json`. También acepta «¿Cuál es la diferencia entre race y race_ok en Blood?». Cuando la consulta no tiene resultados, BFA puede proponer buscar los dos conceptos juntos si identifican una única lección que declara ambos. Conserva `results` vacío hasta que repitas la búsqueda.
+
+Para combinar operaciones, prueba `bfa find --suggest "etiquetas únicas" --json`. Si dos consultas complementarias identifican una lección cada una, aparece `related_queries` con dos objetos que contienen `query`, `package` y `lesson`. Aquí `trim` lleva a `labels` para separar y limpiar campos, y `deduplication` lleva a `devices` para contar valores distintos. `results` sigue vacío y `suggestion` vale `null`. Puedes leer ambos paquetes con `show` y probar el código combinado en tu proyecto. El campo adicional solo aparece para las combinaciones reconocidas.
+
+Pasa `query` como un único argumento a `find` para repetir la búsqueda o usa `package` con `show` para leer el ejemplo. La sugerencia no ejecuta ni verifica código. Al omitir `--suggest`, el campo tampoco aparece.
 
 `show` lee la lección por número o nombre sin iniciar el compilador. El JSON incluye los metadatos en `lesson`, el archivo completo con las pruebas en `code`, sus nombres en `test_names` y ambas guías en `guide_en` y `guide_es`. Los campos `lesson.verified`, `lesson.tests` y `lesson.output` quedan en `null`. Usa `lesson` para comprobar el comportamiento.
 
@@ -96,13 +120,13 @@ Usa [doctor](doctor.blood) antes de verificar lecciones o si cambiaste de equipo
 
 El resultado `6/6 sin conexión` indica que Blood pudo validar las seis lecciones con dependencias usando la caché local. Para cada una ejecuta `blood pkg fetch --frozen --offline` en una copia temporal del manifiesto y el bloqueo. No instala herramientas, descarga paquetes ni ejecuta lecciones. Si la caché está vacía, vuelve a ejecutar el instalador con conexión. En una copia de desarrollo, revisa el bloqueo y ejecuta `blood pkg fetch` en cada carpeta indicada antes de repetir el diagnóstico.
 
-En Linux, si la cabecera `asm/errno.h` apunta a `/usr/lib/linux/uapi/`, verás un aviso. Comprueba el enlace nativo con `bfa --lang es lesson desktop`. Para probar las 40 lecciones ejecuta `bfa all`.
+En Linux, el `doctor` de 0.4.0 avisa si `asm/errno.h` apunta a `/usr/lib/linux/uapi/` y la versión detectada de Blood es anterior a 0.0.22 o desconocida. Comprueba el enlace nativo con `bfa --lang es lesson desktop`. Para probar las 40 lecciones ejecuta `bfa all`.
 
 El JSON de diagnóstico es idéntico en ambos idiomas. Lee `checks[].id`, `status` (`pass`, `warn`, `fail` o `skip`), `detail` y `hint`. El campo `dependencies` incluye `total`, `verified` y los nombres en `failed`, o vale `null` si no se pudo comprobar la caché. Los avisos permiten continuar con salida 0. Un fallo devuelve `ok: false` y salida 1. Un argumento inválido devuelve el error de uso habitual.
 
 ## Prueba cambios en la copia de desarrollo
 
-Desde la raíz del repositorio, con Blood 0.0.20 en el `PATH`, compila el CLI y busca una lección.
+Desde la raíz del repositorio, con Blood 0.0.22 en el `PATH`, compila el CLI y busca una lección.
 
 ```sh
 (cd agents && blood build -o ../bfa)
@@ -164,6 +188,38 @@ Busca `results[0].package` después de comprobar que hay resultados. Pasa ese no
 El código de salida es 0 si el comando termina bien y 1 si el verificador detecta un error. En ese caso, lee `error.code`, `error.message` y `error.failed_tests` (nombres que Blood identificó como fallidos). Por ejemplo, `tests_failed` indica un problema en las pruebas y `guide_mismatch` señala una diferencia en una guía. Si el compilador no logra iniciar el CLI, consulta `stderr`.
 
 Si recibes `native_link_failed`, Blood no pudo enlazar la prueba nativa y no llegó a ejecutarla. En Linux, BFA intenta una compilación de diagnóstico en una carpeta temporal sin ejecutar la lección. Si Blood identifica una cabecera del sistema rechazada, el mensaje incluye la ruta y su destino. Comprueba `tests.refused` y `tests.executed`. El resultado conserva `verified: false` y `output: null`.
+
+### Consultar la guía de Blood en 0.4.0
+
+```sh
+bfa explain race_ok --json
+bfa explain "first success" --json
+```
+
+`explain` consulta `blood guide list --json` y lee cada tema del compilador compatible con el catálogo. Busca la frase literal dentro de cada línea sin distinguir mayúsculas. Los signos como `?` y `.*` se buscan tal cual. La respuesta puede ser extensa. Usa un término específico para limitarla.
+
+Para un identificador, usa `bfa explain --exact race --json`. Una línea con solo `race_ok` o `--trace` queda fuera. Si la línea contiene también `race`, se muestra completa y `occurrences` cuenta solo el identificador solicitado. La comparación ignora mayúsculas. Usa la búsqueda literal para frases, rutas con puntos y puntuación.
+
+- `blood_version` identifica la versión consultada y `topics_searched` cuenta los temas leídos. Cada entrada de `matches` conserva el tema, la línea desde 1, su texto original y el número de apariciones sin solapamiento. `--lang es` conserva el idioma original de Blood.
+- `lessons` incluye una vez cada ejemplo relacionado por el catálogo. Con `--exact` solo se buscan identificadores completos en el paquete, la función y los conceptos. En el modo literal, las palabras se comparan completas con paquete, función, conceptos, intenciones y frases. Para varias palabras se busca la frase literal. Cada lección contiene la ruta, todo el código en `code` y los nombres de las pruebas en `test_names`. El comando no ejecuta los ejemplos. `verified` queda en `null`.
+- Comprueba `ok` antes de usar los datos. Las dos listas son independientes. Una búsqueda en español puede encontrar ejemplos aunque `matches` esté vacío. Si falla una guía, el comando devuelve un error y descarta los resultados parciales.
+
+Con `race_ok`, consulta la línea de `concurrency` y las cuatro pruebas de `replicas`. Para ejecutarlas usa `bfa lesson replicas --json`.
+
+### Consultas con menos contexto en 0.4.0
+
+- `bfa show --code search --json` entrega el código completo con sus pruebas, número de lección, paquete, versión de Blood y `verified: null`. Para leer ambas guías y los nombres de pruebas por separado, quita `--code`.
+- `bfa explain --brief --exact race --json` devuelve las primeras tres líneas coincidentes como máximo y hasta tres nombres de paquetes en `packages`, en el orden original. `omitted_matches` cuenta líneas omitidas, no apariciones dentro de una línea. `omitted_lessons` cuenta paquetes omitidos. Para frases, quita `--exact`. Para obtener todas las coincidencias y el código, quita `--brief`.
+
+Ambas opciones requieren JSON. Comprueba la ayuda antes de usarlas en otras versiones. Ninguna ejecuta las lecciones.
+
+### Resumen para agentes en 0.4.0
+
+`bfa all --summary --json` ejecuta las mismas comprobaciones que `bfa all --json`. Devuelve un solo objeto sin la lista `results` ni las salidas individuales. El modo completo conserva su formato.
+
+- `lessons` cuenta el total del catálogo (`total`), las lecciones verificadas (`verified`), las fallidas (`failed`) y las que aún no empezaron (`pending`). Si el catálogo no se pudo validar, `total` y `pending` son `null`.
+- `tests` suma los informes recibidos en `executed`, `passed`, `failed`, `skipped` y `refused`. Una lección puede fallar aunque todas sus pruebas pasen si la salida difiere de una guía.
+- `first_failure` indica `lesson` y `package` de la primera lección fallida. Vale `null` si todo pasó o si el error ocurrió antes de iniciar una lección. Para investigar, pasa el paquete como argumento independiente a `bfa lesson <package> --json`.
 
 ## Busca por intención
 

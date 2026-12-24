@@ -23,7 +23,7 @@ fn near_word(a: str, b: str) -> bool {
 }
 
 // Offer a single actionable correction. Never treat it as a hit.
-fn suggestion(entries: Vec<Entry>, query: str) -> str {
+fn candidate_phrase(entries: Vec<Entry>, query: str) -> str {
     let words = tokens(fold(query))
     if words.is_empty() || words.len() > 16 { return "" }
     let terms = question_terms(fold(query))
@@ -48,11 +48,153 @@ fn suggestion(entries: Vec<Entry>, query: str) -> str {
             answer = move phrase
         }
     }
-    if !answer.is_empty() {
-        let hits = search(entries, answer) ?? []
-        if hits.len() == 1 { return answer }
+    answer
+}
+
+@derive(std.Json)
+struct Suggestion { query: str, package: str, lesson: u64 }
+
+fn correction(entries: Vec<Entry>, query: str) -> Option<Suggestion> {
+    let phrase = candidate_phrase(entries, query)
+    if phrase.is_empty() { return .None }
+    let hits = search(entries, phrase) ?? []
+    if hits.len() != 1 { return .None }
+    .Some(Suggestion { query: phrase, package: hits[0].package.clone(), lesson: hits[0].lesson })
+}
+
+fn suggestion(entries: Vec<Entry>, query: str) -> str {
+    let .Some(hint) = correction(entries, query) else { return "" }
+    hint.query
+}
+
+// Separate encoding keeps the original v1 Response byte-for-byte unchanged.
+@derive(std.Json)
+struct SuggestedFind {
+    schema_version: u64 = 1,
+    command: str = "find",
+    ok: bool = false,
+    blood_version: Option<str> = .None,
+    results: Vec<Lesson> = [],
+    error: Option<Invalid> = .None,
+    suggestion: Option<Suggestion> = .None,
+}
+
+fn suggested_query(args: Vec<str>) -> str fails { Invalid } {
+    let terms: Vec<str> = Vec.new()
+    let seen = false
+    for i in 1..args.len() {
+        if args[i] == "--suggest" && !seen { seen = true; continue }
+        if args[i] == "--suggest" || args[i] == "--json" {
+            fail Invalid { code: "usage", message: "Usage: bfa find --suggest <terms> --json" }
+        }
+        terms.push(args[i].clone())
     }
-    ""
+    if terms.is_empty() {
+        fail Invalid { code: "usage", message: "Usage: bfa find --suggest <terms> --json" }
+    }
+    std.text.join(terms, " ")
+}
+
+// A comparison is a retry suggestion, never evidence of an original hit.
+// Only remove known question frames. Preserve qualifiers and negations.
+fn comparison(entries: Vec<Entry>, query: str) -> Option<Suggestion> {
+    let text = fold(query.trim())
+    text = std.text.strip_prefix(text, "¿") ?? text.clone()
+    text = std.text.strip_suffix(text, "?") ?? text.clone()
+    for suffix in [" en blood", " in blood"] {
+        text = std.text.strip_suffix(text, suffix) ?? text.clone()
+    }
+    for prefix in ["cual es la diferencia entre ", "diferencia entre ",
+        "what is the difference between ", "difference between "] {
+        if text.starts_with(prefix) {
+            text = text[prefix.len()..text.len()].clone()
+            break
+        }
+    }
+    let words = std.text.split_whitespace(text)
+    let connectors: Vec<str> = ["vs", "vs.", "versus", "and", "y"]
+    if words.len() != 3 || !connectors.contains(words[1]) { return .None }
+    let left = words[0]
+    let right = words[2]
+    if left == right || !identifier(left) || !identifier(right) { return .None }
+    let retry = "$left $right"
+    let hits = search(entries, retry) ?? []
+    if hits.len() != 1 { return .None }
+    let hit = hits[0]
+    for term in [left.clone(), right.clone()] {
+        let found = for concept in hit.concepts {
+            if fold(concept) == term { break true }
+        } else { false }
+        if !found { return .None }
+    }
+    .Some(Suggestion { query: retry, lesson: hit.lesson, package: hit.package.clone() })
+}
+
+// Separate the operations when no single lesson covers a compound task.
+// Only emit the extension for a complete, unambiguous pair of retries.
+@derive(std.Json)
+struct RelatedFind {
+    schema_version: u64 = 1,
+    command: str = "find",
+    ok: bool = true,
+    blood_version: Option<str>,
+    results: Vec<Lesson> = [],
+    error: Option<Invalid> = .None,
+    suggestion: Option<Suggestion> = .None,
+    related_queries: Vec<Suggestion>,
+}
+
+fn tag_queries(entries: Vec<Entry>, query: str) -> Vec<Suggestion> {
+    let normalized = std.text.join(std.text.split_whitespace(fold(query)), " ")
+    let terms: Vec<str> = match normalized {
+        "etiquetas" | "etiqueta" | "tags" | "separar etiquetas" | "split tags"
+        | "split labels" | "limpiar etiquetas" | "trim tags" => ["trim"],
+        "etiquetas unicas" | "etiquetas distintas" | "etiquetas sin duplicados"
+        | "contar etiquetas unicas" | "contar etiquetas distintas" | "deduplicar etiquetas"
+        | "unique tags" | "distinct tags" | "unique labels" | "distinct labels"
+        | "count unique tags" | "count unique labels" | "deduplicate tags" | "deduplicate labels"
+            => ["trim", "deduplication"],
+        _ => return [],
+    }
+    let retries: Vec<Suggestion> = []
+    for term in terms {
+        let hits = search(entries, term) ?? []
+        if hits.len() != 1 || !hits[0].concepts.contains(term) { return [] }
+        if !retries.is_empty() && hits[0].package == retries[0].package { return [] }
+        retries.push(Suggestion { query: term.clone(), package: hits[0].package.clone(), lesson: hits[0].lesson })
+    }
+    retries
+}
+
+fn Library.suggested_find(lib: Library, args: Vec<str>, mut related: Vec<Suggestion>) -> SuggestedFind needs { std.sys.Fs } {
+    let reply = SuggestedFind {}
+    try {
+        let query = suggested_query(args)?
+        let catalog = lib.load_catalog()?
+        reply.blood_version = .Some(catalog.blood_version.clone())
+        reply.results = search(catalog.examples, query)?
+        if reply.results.is_empty() {
+            let retries = tag_queries(catalog.examples, query)
+            if retries.len() == 2 { related = move retries }
+            else if retries.len() == 1 { reply.suggestion = .Some(retries[0].clone()) }
+            else {
+                reply.suggestion = comparison(catalog.examples, query)
+                if reply.suggestion.is_none() { reply.suggestion = correction(catalog.examples, query) }
+            }
+        }
+        reply.ok = true
+    } catch {
+        Invalid { code, message, .. } => {
+            reply.error = .Some(Invalid { code, message })
+        },
+        std.sys.IoError { path, .. } => {
+            reply.error = .Some(Invalid { code: "io", message: "I/O error: $path" })
+        },
+        std.Malformed { at } => {
+            reply.error = .Some(Invalid { code: "encoding", message: "Invalid UTF-8 at byte $at" })
+        },
+    }
+    reply
 }
 
 fn Library.miss(lib: Library, args: Vec<str>, ui: Screen) -> str needs { std.sys.Fs } {

@@ -1,0 +1,60 @@
+namespace verifier
+
+@derive(Copy, std.Json)
+struct LessonTotals {
+    total: Option<u64> = .None,
+    verified: u64 = 0,
+    failed: u64 = 0,
+    pending: Option<u64> = .None,
+}
+
+@derive(Copy, std.Json)
+struct TestTotals {
+    executed: u64 = 0,
+    passed: u64 = 0,
+    failed: u64 = 0,
+    skipped: u64 = 0,
+    refused: u64 = 0,
+}
+
+@derive(std.Json)
+struct FailedLesson { lesson: u64, package: str }
+
+@derive(std.Json)
+struct AllSummary {
+    schema_version: u64 = 1,
+    command: str = "all",
+    ok: bool,
+    blood_version: Option<str>,
+    lessons: LessonTotals,
+    tests: TestTotals,
+    first_failure: Option<FailedLesson> = .None,
+    error: Option<Invalid>,
+}
+
+// Count only observed test reports. A later guide failure still fails the lesson.
+fn summarize(response: Response, total: Option<u64>) -> AllSummary {
+    let summary = AllSummary { ok: response.ok, blood_version: response.blood_version.clone(),
+        lessons: LessonTotals { total }, tests: TestTotals {}, error: response.error.clone() }
+    for item in response.results {
+        if item.verified is .Some(true) {
+            summary.lessons.verified += 1
+        } else if item.verified is .Some(false) {
+            summary.lessons.failed += 1
+            if summary.first_failure.is_none() {
+                summary.first_failure = .Some(FailedLesson { lesson: item.lesson, package: item.package.clone() })
+            }
+        }
+        if item.tests is .Some(counts) {
+            summary.tests.executed += counts.executed
+            summary.tests.passed += counts.passed
+            summary.tests.failed += counts.failed
+            summary.tests.skipped += counts.skipped
+            summary.tests.refused += counts.refused
+        }
+    }
+    if total is .Some(n) {
+        summary.lessons.pending = .Some(n - summary.lessons.verified - summary.lessons.failed)
+    }
+    summary
+}

@@ -1,5 +1,12 @@
 # Blood for Agents · Changelog
 
+## v0.4.0
+
+- Use Blood 0.0.22 with six updated locks. On Debian 13, doctor keeps the header warning for older or unknown compilers.
+- Usa Blood 0.0.22 con seis bloqueos actualizados. En Debian 13, doctor conserva el aviso de cabecera para versiones anteriores o desconocidas.
+- Explore the compiler guide with `explain --exact --brief`. Use `find --suggest`, `show --code` and `all --summary` with JSON. See the [optional agent skill](skills/bfa/SKILL.md).
+- Consulta la guía del compilador con `explain --exact --brief`. Usa `find --suggest`, `show --code` y `all --summary` con JSON. Consulta la [skill opcional](skills/bfa/SKILL.md).
+
 ## v0.3.0 · 2026-12-23
 
 - Use Blood 0.0.20 with six updated lockfiles. Use `bfa update` for both components or `bfa update --blood` for the private compiler alone.

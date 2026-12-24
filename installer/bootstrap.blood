@@ -1,20 +1,20 @@
 namespace install
 
-// Published SHA256SUMS.txt for anomalyco/blood v0.0.20. Changing the
+// Published SHA256SUMS.txt for anomalyco/blood v0.0.22. Changing the
 // catalog's compiler requires reviewing the release and its hashes together.
-const VERSION: str = "0.0.20"
+const VERSION: str = "0.0.22"
 
 struct Asset { host: str, sha256: str }
 
 fn release(os: std.os.Os, arch: Option<std.os.CpuArch>) -> Asset fails { Problem } {
     if os == .MacOs && arch is .Some(.Aarch64) {
-        return Asset { host: "macos-arm64", sha256: "37dc883a2d77a5331526331da3afc10ed796ebaae739c5d676e05614f3cd4d92" }
+        return Asset { host: "macos-arm64", sha256: "c25990eff1787df0a1be04a66173f5f46c32d0c9c90766ec3b28a70d6f17d5c4" }
     }
     if os == .Linux && arch is .Some(.Aarch64) {
-        return Asset { host: "linux-arm64", sha256: "0a743a752bc9577bb88f3b4a73ca159025f5397d893754c868adaec1799b280c" }
+        return Asset { host: "linux-arm64", sha256: "2a40114ff137097ea3910351f8859762712af567d5d4387ccf92ed15071da468" }
     }
     if os == .Linux && arch is .Some(.X86_64) {
-        return Asset { host: "linux-x86_64", sha256: "84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7" }
+        return Asset { host: "linux-x86_64", sha256: "f2189452575967f00d754e8a9c67dc6a915f9d8e8110b65514dcf52547e20b7b" }
     }
     fail Problem { message: "No Blood $VERSION download for this platform" }
 }
@@ -83,10 +83,10 @@ fn unpack(tmp: str) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys
 }
 
 test "exact compiler version including optional build metadata" {
-    assert matches_version("blood 0.0.20\n")
-    assert matches_version("blood 0.0.20 (#build)")
-    assert !matches_version("blood 0.0.200")
-    assert !matches_version("blood 0.0.20-dev")
+    assert matches_version("blood 0.0.22\n")
+    assert matches_version("blood 0.0.22 (#build)")
+    assert !matches_version("blood 0.0.220")
+    assert !matches_version("blood 0.0.22-dev")
 }
 
 test "only allow published artifacts" {

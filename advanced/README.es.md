@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español** · [Primeras 20 lecciones](../README.es.md) · [Blood for Agents](../agents/README.es.md)
 
-Cada lección es un paquete independiente de Blood 0.0.20. Empieza cada guía en la raíz del repositorio y ejecuta las pruebas dentro del paquete elegido. El workspace de la raíz solo ejecuta las lecciones 01–20.
+Cada lección es un paquete independiente de Blood 0.0.22. Empieza cada guía en la raíz del repositorio y ejecuta las pruebas dentro del paquete elegido. El workspace de la raíz solo ejecuta las lecciones 01–20.
 
 Las lecciones 31–35 y 37 usan paquetes del repositorio oficial de Blood con versiones fijadas. La primera descarga requiere red. La lección 31 usa conexiones locales. Redis, la ventana de escritorio y WebAssembly tienen pasos adicionales. El ejemplo de C requiere un compilador de C. Probado en macOS arm64.
 

@@ -89,6 +89,13 @@ fn system_name() -> str needs { std.sys.Process, std.sys.Fs } {
     "Linux"
 }
 
+// Debian 13 resolves asm/errno.h under /usr/lib/linux/uapi. Blood 0.0.22
+// linked desktop on both Linux targets. Keep the warning for unknown versions.
+fn needs_header_warning(blood: Check) -> bool {
+    let older: Option<bool> = try newer(blood.detail, "0.0.22")
+    older ?? true
+}
+
 fn external_header(arch: Option<std.os.CpuArch>) -> bool needs { std.sys.Fs } {
     let triple = if arch is .Some(.Aarch64) { "aarch64" } else { "x86_64" }
     let header = std.sys.Fs.resolve("/usr/include/$triple-linux-gnu/asm/errno.h") ?? ""
@@ -207,7 +214,7 @@ fn diagnose(lib: Library, ui: Screen) -> Diagnosis needs { std.sys.Fs, std.sys.E
         report.add(Check { id: "dependencies", status: "skip",
             detail: ui.say("Requires Blood and a valid catalog", "Requiere Blood y un catálogo válido") })
     }
-    if std.os.linux() && external_header(arch) {
+    if std.os.linux() && needs_header_warning(blood) && external_header(arch) {
         report.add(Check { id: "desktop", status: "warn",
             detail: ui.say("Blood may reject asm/errno.h", "Blood podría rechazar asm/errno.h"),
             hint: "${ui.command()} lesson desktop" })

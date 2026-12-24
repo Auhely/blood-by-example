@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blood for Agents"
+  short_description: "Buscar, entender y verificar ejemplos de Blood"
+  default_prompt: "Usa $bfa para explicar race_ok en Blood con un ejemplo y sus pruebas."

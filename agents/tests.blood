@@ -490,6 +490,26 @@ test "doctor checks the installer platform matrix and minimum macOS version" {
     assert system_check(.Linux, .None, "Linux", ui).status == "fail"
 }
 
+test "doctor gates the external header warning on the detected Blood release" {
+    let ui = Screen {}
+    for version in ["0.0.9", "0.0.19", "0.0.20", "0.0.21"] {
+        assert needs_header_warning(blood_check("blood $version", version, ui))
+    }
+    for version in ["0.0.22", "0.0.23", "0.0.100", "0.1.0", "1.0.0"] {
+        assert !needs_header_warning(blood_check("blood $version (#build)", version, ui))
+    }
+    let mismatch = blood_check("blood 0.0.20", "0.0.22", ui)
+    assert mismatch.status == "fail" && needs_header_warning(mismatch)
+    let recent = blood_check("blood 0.0.22", "0.0.20", ui)
+    assert recent.status == "fail" && !needs_header_warning(recent)
+}
+
+test "doctor keeps header advice when the compiler release is unknown" {
+    for raw in ["", "unknown", "blood 0.0.22-dev", "blood 0.0.022", "blood 0.22"] {
+        assert needs_header_warning(blood_check(raw, "0.0.22", Screen { spanish: true }))
+    }
+}
+
 test "doctor warnings are actionable and do not claim a verified lesson" {
     let ui = Screen { spanish: true, installed: true }
     let report = Diagnosis {}
@@ -638,4 +658,212 @@ test "a compiler-only update reports the installed tag even if another BFA is ne
     let text = update_text(report, Screen {})
     assert text.contains("Installed BFA") && !text.contains("Latest stable")
     assert text.contains("0.0.20")
+}
+
+test "suggestions identify a unique lesson without turning a typo into a result" {
+    provide { std.sys.Host } {
+        let entries = std.json.decode<Catalog>(std.sys.Fs.read_text("index.json")?)?.examples
+        for word in ["repilcas", "replias", "replixas", "replicasx"] {
+            assert search(entries, word)?.is_empty()
+            let hint = correction(entries, word)
+            assert hint.is_some()
+            if hint is .Some(item) {
+                assert item.query == "replicas" && item.lesson == 20 && item.package == "replicas"
+                assert search(entries, item.query)?[0].package == item.package
+            }
+        }
+        let hint = correction(entries, "cancelar una peticoin lenta")
+        assert hint.is_some()
+        if hint is .Some(item) {
+            assert item.lesson == 26 && item.package == "deadline"
+        }
+    }
+}
+
+test "suggest is separate from terms and never consumes a second flag" {
+    assert suggested_query(["find", "--suggest", "one", "two"])? == "one two"
+    assert suggested_query(["find", "one", "two", "--suggest"])? == "one two"
+    let invalid_args: Vec<Vec<str>> = [["find", "--suggest"], ["find", "--suggest", "--suggest", "word"],
+        ["find", "--suggest", "--json", "word"]]
+    for args in invalid_args {
+        let invalid: Option<str> = try suggested_query(args)
+        assert invalid.is_none()
+    }
+}
+
+test "the original response omits suggestion and opt-in JSON includes null" {
+    let legacy = Response { command: "find", ok: true, results: [] }
+    assert !std.json.encode(legacy).contains("suggestion")
+    assert std.json.encode(SuggestedFind { ok: true }).contains("\"suggestion\":null")
+    assert help_text(Screen {}).contains("--suggest")
+    assert help_text(Screen { spanish: true }).contains("--suggest")
+}
+
+test "compact report keeps lesson failures distinct from passed tests" {
+    let item = describe(0, sample())
+    item.verified = .Some(false)
+    item.output = .Some("private example output")
+    item.tests = .Some(TestReport { ok: true, executed: 2, passed: 2, failed: 0, skipped: 0, refused: 0 })
+    let response = Response { command: "all", results: [item],
+        error: .Some(Invalid { code: "guide_mismatch", message: "output differs" }) }
+    let report = summarize(response, .Some(3))
+    assert !report.ok && report.lessons.failed == 1 && report.lessons.verified == 0
+    assert report.lessons.pending is .Some(2)
+    assert report.tests.passed == 2 && report.tests.failed == 0
+    let .Some(first) = report.first_failure else { assert false; return }
+    assert first.lesson == 1 && first.package == "demo"
+    let json = std.json.encode(report)
+    assert !json.contains("private example output") && !json.contains("results")
+}
+
+test "compact report counts refused tests without inventing executions" {
+    let good = describe(0, sample())
+    good.verified = .Some(true)
+    good.tests = .Some(TestReport { ok: true, executed: 3, passed: 3, failed: 0, skipped: 1, refused: 0 })
+    let blocked = describe(1, sample())
+    blocked.verified = .Some(false)
+    blocked.tests = .Some(TestReport { ok: false, executed: 0, passed: 0, failed: 0, skipped: 0, refused: 1 })
+    let report = summarize(Response { command: "all", results: [good, blocked] }, .Some(2))
+    assert report.lessons.verified == 1 && report.lessons.failed == 1 && report.lessons.pending is .Some(0)
+    assert report.tests.executed == 3 && report.tests.passed == 3 && report.tests.failed == 0
+    assert report.tests.refused == 1 && report.tests.skipped == 1
+}
+
+test "compact report distinguishes unknown catalog size from no attempts" {
+    let response = Response { command: "all", results: [] }
+    let unknown = summarize(response, .None)
+    assert unknown.lessons.total.is_none() && unknown.lessons.pending.is_none()
+    let blocked = summarize(response, .Some(40))
+    assert blocked.lessons.pending is .Some(40) && blocked.first_failure.is_none()
+    assert blocked.lessons.failed == 0 && blocked.tests.executed == 0
+    assert help_text(Screen {}).contains("--summary")
+    assert help_text(Screen { spanish: true }).contains("--summary")
+}
+
+test "guide matches preserve lines and count repeated literal terms" {
+    let hits: Vec<GuideMatch> = []
+    let page = GuidePage { topic: "concurrency", text: "One\n\nRace_OK and race_ok\nrace_ok\n" }
+    guide_matches(page, "race_ok", false, mut hits)
+    assert hits.len() == 2 && hits[0].line == 3 && hits[1].line == 4
+    assert hits[0].text == "Race_OK and race_ok" && hits[0].occurrences == 2
+    assert hits[1].occurrences == 1
+    guide_matches(page, ".*", false, mut hits)
+    assert hits.len() == 2
+}
+
+test "guide pages require the requested topic except for the unlabelled overview" {
+    let raw = r#"{"text":"Language","verbs":["check"]}"#
+    assert guide_page(raw, "overview")?.topic == "overview"
+    assert (try guide_page(raw, "ownership")).is_err()
+    assert (try guide_page(r#"{"topic":"std","text":"a"}"#, "testing")).is_err()
+    assert (try guide_page(r#"{"topic":"std","text":" "}"#, "std")).is_err()
+    assert (try guide_page("oops", "overview")).is_err()
+}
+
+test "guide index rejects duplicate topics, flags and missing topics" {
+    assert guide_index(r#"{"topics":[{"id":"std","title":"Std"}]}"#)?.topics.len() == 1
+    for text in [r#"{"topics":[]}"#, r#"{"topics":[{"id":"std"},{"id":"std"}]}"#,
+        r#"{"topics":[{"id":"--help"}]}"#, r#"{"topics":[{"id":"list"}]}"#, "{}"] {
+        assert (try guide_index(text)).is_err()
+    }
+}
+
+test "explain links catalog terms without matching partial identifiers" {
+    let item = sample()
+    item.concepts = ["race_ok", "SimClock"]
+    item.aliases = ["first success"]
+    assert related_example(item, "race_ok") && related_example(item, "simclock")
+    assert related_example(item, "first success") && !related_example(item, "simcl")
+    assert help_text(Screen {}).contains("explain") && help_text(Screen { spanish: true }).contains("explain")
+}
+
+test "exact guide matches use identifier boundaries and preserve the source line" {
+    let hits: Vec<GuideMatch> = []
+    let page = GuidePage { topic: "concurrency", text: "--trace race_ok xrace race2 _race\nRace, (race) race\n" }
+    guide_matches(page, "race", true, mut hits)
+    assert hits.len() == 1 && hits[0].line == 2 && hits[0].occurrences == 3
+    assert hits[0].text == "Race, (race) race"
+    guide_matches(page, "race_ok", true, mut hits)
+    assert hits.len() == 2 && hits[1].line == 1 && hits[1].occurrences == 1
+    assert identifier_count("race._race.race", "race") == 2
+}
+
+test "comparison retries require two distinct concepts and one matching lesson" {
+    provide { std.sys.Host } {
+        let entries = std.json.decode<Catalog>(std.sys.Fs.read_text("index.json")?)?.examples
+        for query in ["race vs race_ok", "race_ok VS. race", "¿Cuál es la diferencia entre race y race_ok en Blood?",
+            "What is the difference between race and race_ok in Blood?"] {
+            let .Some(hint) = comparison(entries, query) else { assert false; return }
+            assert hint.package == "replicas" && hint.lesson == 20
+            assert search(entries, hint.query)?.len() == 1
+        }
+        for query in ["no race vs race_ok", "race vs race_ok sin timeout", "race vs race",
+            "race vs unknown", "rac vs race_ok", "C++ vs C#", "race vs --help", "race vs replicas"] {
+            assert comparison(entries, query).is_none()
+        }
+        let other = sample()
+        other.concepts = ["race", "race_ok"]
+        assert comparison([entries[19].clone(), other], "race vs race_ok").is_none()
+    }
+}
+
+test "tag processing needs two separate catalog examples" {
+    provide { std.sys.Host } {
+        let entries = std.json.decode<Catalog>(std.sys.Fs.read_text("index.json")?)?.examples
+        for query in ["etiquetas únicas", "Contar  etiquetas distintas", "unique labels", "deduplicate tags"] {
+            assert search(entries, query)?.is_empty()
+            let hints = tag_queries(entries, query)
+            assert hints.len() == 2
+            assert hints[0].package == "labels" && hints[1].package == "devices"
+            for hint in hints {
+                let hits = search(entries, hint.query)?
+                assert hits.len() == 1 && hits[0].lesson == hint.lesson && hits[0].package == hint.package
+            }
+        }
+        assert tag_queries(entries, "etiquetas").len() == 1
+        for query in ["no deduplicar etiquetas", "tags with duplicates", "unique tags in SQL", "Set"] {
+            assert tag_queries(entries, query).is_empty()
+        }
+        assert tag_queries([entries[5].clone()], "unique labels").is_empty()
+        assert tag_queries([entries[5].clone(), entries[5].clone(), entries[7].clone()], "unique labels").is_empty()
+    }
+}
+
+test "exact lesson links ignore verbs in aliases and bilingual intents" {
+    let item = sample()
+    item.package = "tickets"
+    item.function = "set_default"
+    item.intent = "Set priority"
+    item.intent_es = "Asignar prioridad"
+    item.aliases = ["set a default value"]
+    item.concepts = ["Clock.Fixed", "race_ok"]
+    for word in ["set", "priority", "prioridad", "value"] {
+        assert related_example(item, word) && !exact_example(item, word)
+    }
+    for word in ["tickets", "set_default", "clock", "fixed", "race_ok"] {
+        assert exact_example(item, word)
+    }
+    assert !exact_example(item, "race")
+}
+
+test "brief counts omitted lines separately from lessons and occurrences" {
+    let data = Explanation { blood_version: "0.0.20", query: "x", topics_searched: 1 }
+    let empty = brief_explanation(data)
+    assert empty.matches.is_empty() && empty.omitted_lessons == 0 && empty.omitted_matches == 0
+    guide_matches(GuidePage { topic: "std", text: "x x\nx\nx\nx" }, "x", true, mut data.matches)
+    for i in 1..6u64 {
+        data.lessons.push(ExampleSource { lesson: i, package: "p$i", source: "", code: "", test_names: [] })
+    }
+    let short = brief_explanation(data)
+    assert short.matches.len() == 3 && short.matches[0].occurrences == 2 && short.matches[2].line == 3
+    assert short.packages == ["p1", "p2", "p3"]
+    assert short.omitted_matches == 1 && short.omitted_lessons == 2
+}
+
+test "code mode preserves embedded tests and unknown verification" {
+    let reading = Reading { blood_version: "0.0.20", lesson: describe(0, sample()),
+        code: "test \"one\" {}", test_names: ["one"], guide_en: "skip", guide_es: "skip" }
+    let short = code_reading(reading)
+    assert short.code == reading.code && short.lesson == 1 && short.verified is .None
+    assert !std.json.encode(short).contains("skip")
 }

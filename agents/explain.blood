@@ -1,0 +1,168 @@
+namespace verifier
+
+@derive(std.Json)
+struct GuideTopic { id: str }
+
+@derive(std.Json)
+struct GuideIndex { topics: Vec<GuideTopic> }
+
+@derive(std.Json)
+struct GuidePage { topic: str = "", text: str }
+
+@derive(std.Json)
+struct GuideMatch { topic: str, line: u64, text: str, occurrences: u64 }
+
+@derive(std.Json)
+struct ExampleSource {
+    lesson: u64,
+    package: str,
+    source: str,
+    code: str,
+    test_names: Vec<str>,
+    verified: Option<bool> = .None,
+}
+
+@derive(std.Json)
+struct Explanation {
+    schema_version: u64 = 1,
+    command: str = "explain",
+    ok: bool = true,
+    blood_version: str,
+    query: str,
+    topics_searched: u64,
+    matches: Vec<GuideMatch> = [],
+    lessons: Vec<ExampleSource> = [],
+    error: Option<Invalid> = .None,
+}
+
+// Punctuation separates identifiers. An underscore belongs to the word.
+fn identifier_count(line: str, needle: str) -> u64 {
+    let count = 0u64
+    let word = ""
+    for c in line.chars() {
+        if std.text.is_alphanumeric(c) || c == '_' {
+            std.text.push_char(mut word, c)
+        } else if !word.is_empty() {
+            if word == needle { count += 1 }
+            word = ""
+        }
+    }
+    if word == needle { count += 1 }
+    count
+}
+
+// Keep the original line intact even when it contains several matches.
+fn guide_matches(page: GuidePage, needle: str, exact: bool, mut hits: Vec<GuideMatch>) {
+    let number = 0u64
+    for line in page.text.lines() {
+        number += 1
+        let lower = std.text.lower(line)
+        if !lower.contains(needle) { continue }
+        let occurrences = if exact { identifier_count(lower, needle) } else { lower.split(needle).len() - 1 }
+        if occurrences == 0 { continue }
+        hits.push(GuideMatch { topic: page.topic.clone(), line: number, text: line.clone(),
+            occurrences })
+    }
+}
+
+fn guide_index(text: str) -> GuideIndex fails { Invalid } {
+    let index: Option<GuideIndex> = try std.json.decode<GuideIndex>(text)
+    let .Some(data) = index else {
+        fail Invalid { code: "invalid_guide", message: "Cannot read blood guide list --json" }
+    }
+    let ids: Set<str> = Set.new()
+    for topic in data.topics {
+        if !identifier(topic.id) || topic.id == "list" || !ids.insert(topic.id.clone()) {
+            fail Invalid { code: "invalid_guide", message: "Invalid or duplicate guide topic" }
+        }
+    }
+    if data.topics.is_empty() {
+        fail Invalid { code: "invalid_guide", message: "Empty guide index" }
+    }
+    data
+}
+
+fn guide_page(text: str, topic: str) -> GuidePage fails { Invalid } {
+    let page: Option<GuidePage> = try std.json.decode<GuidePage>(text)
+    if page is .Some(data) {
+        // Blood 0.0.22 returns the overview alongside verbs and std_roots without a topic.
+        if topic == "overview" && data.topic.is_empty() { data.topic = topic.clone() }
+        if data.topic == topic && !data.text.trim().is_empty() { return data }
+    }
+    fail Invalid { code: "invalid_guide", message: "Invalid guide for $topic" }
+}
+
+// Exact lookups should not link a lesson just because an alias uses a verb like "set".
+fn exact_example(entry: Entry, needle: str) -> bool {
+    let concepts = std.text.join(entry.concepts, " ")
+    identifier_count(std.text.lower("${entry.package} ${entry.function} $concepts"), needle) > 0
+}
+
+fn related_example(entry: Entry, needle: str) -> bool {
+    let fields = std.text.lower("${metadata(entry)} ${std.text.join(entry.aliases, " ")}")
+    if tokens(needle) == [needle.clone()] { return tokens(fields).contains(needle) }
+    fields.contains(needle)
+}
+
+fn Library.explain(lib: Library, query: str, exact: bool) -> Explanation
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { Invalid, std.sys.IoError, std.Malformed } {
+    let needle = std.text.lower(query)
+    if exact && !identifier(needle) {
+        fail Invalid { code: "usage", message: "Usage: bfa explain --exact <identifier> --json" }
+    }
+    if needle.is_empty() || needle.contains("\n") || needle.contains("\r") {
+        fail Invalid { code: "usage", message: "Usage: bfa explain <query> --json" }
+    }
+    let catalog = lib.load_catalog()?
+    let version = version_token(lib.blood(".", ["--version"])?, "blood ")
+    if version != catalog.blood_version {
+        fail Invalid { code: "version_mismatch", message: "Expected Blood ${catalog.blood_version}, got $version" }
+    }
+    let index = guide_index(lib.blood(".", ["guide", "list", "--json"])?)?
+    let reply = Explanation { query: query.clone(), blood_version: version, topics_searched: index.topics.len() }
+    for topic in index.topics {
+        let page = guide_page(lib.blood(".", ["guide", topic.id.clone(), "--json"])?, topic.id)?
+        guide_matches(page, needle, exact, mut reply.matches)
+    }
+    for i in 0..catalog.examples.len() {
+        let entry = catalog.examples[i]
+        let linked = if exact { exact_example(entry, needle) } else { related_example(entry, needle) }
+        if !linked { continue }
+        let code = lib.lesson_source(entry)?
+        let names = test_names(code)
+        reply.lessons.push(ExampleSource { lesson: i + 1, package: entry.package.clone(),
+            source: entry.source.clone(), code, test_names: names })
+    }
+    reply
+}
+
+// Keep catalog order and guide locations. Full source remains available via show.
+@derive(std.Json)
+struct BriefExplanation {
+    schema_version: u64 = 1,
+    command: str = "explain",
+    ok: bool = true,
+    blood_version: str,
+    query: str,
+    topics_searched: u64,
+    matches: Vec<GuideMatch> = [],
+    packages: Vec<str> = [],
+    omitted_matches: u64 = 0,
+    omitted_lessons: u64 = 0,
+}
+
+fn brief_explanation(data: Explanation) -> BriefExplanation {
+    let out = BriefExplanation { blood_version: data.blood_version.clone(),
+        query: data.query.clone(), topics_searched: data.topics_searched }
+    for hit in data.matches {
+        if out.matches.len() < 3 {
+            out.matches.push(GuideMatch { topic: hit.topic.clone(), line: hit.line,
+                text: hit.text.clone(), occurrences: hit.occurrences })
+        } else { out.omitted_matches += 1 }
+    }
+    for item in data.lessons {
+        if out.packages.len() < 3 { out.packages.push(item.package.clone()) }
+        else { out.omitted_lessons += 1 }
+    }
+    out
+}
