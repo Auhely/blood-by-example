@@ -10,7 +10,8 @@ const scenes={
   replicas:[1,'La carrera de mensajeros','The messenger race','Compara el primer resultado con el primer éxito. ¿Qué ocurre si A falla?','Compare the first result with the first success. What happens if A fails?'],
   api:[1,'Un paseo bajo la lluvia','A walk in the rain','Elige el clima y los pasos. ¿Por qué el viajero avanza una casilla más?','Choose the weather and steps. Why does the traveler move one extra space?'],
   valley:[4,'Una noche en el valle','A night in the valley','Cambia el ciclo y observa cómo cada mensaje de la consola mueve al viajero.','Change the loop and see how each console message moves the traveler.'],
-  bridge:[0,'El puente de las gemas','The gem bridge','Cruza dos huecos y recoge tres gemas. ¿Qué pasa si dejas una atrás?','Cross two gaps and collect three gems. What if you leave one behind?']
+  bridge:[0,'El puente de las gemas','The gem bridge','Cruza dos huecos y recoge tres gemas. ¿Qué pasa si dejas una atrás?','Cross two gaps and collect three gems. What if you leave one behind?'],
+  messenger:[0,'El mensajero','The Messenger','Envía una orden a Blood. Recoge las gemas en las casillas 1, 4 y 7 para iluminar la casa.','Send Blood a command. Collect the gems on spaces 1, 4 and 7 to light the house.']
 }
 const names=Object.keys(scenes), sky={sunset:'latency',day:'day',night:'retries'}
 const language=document.querySelector('.lang'),langUrl=language.getAttribute('href')
@@ -53,7 +54,20 @@ function group(label,buttons){
   }
   $('choices').append(row)
 }
+const originalInstructions=$('instructions').textContent
 function inputs(){
+  const messaging=kind==='messenger'
+  $('terminalPanel').hidden=!messaging
+  $('choices').hidden=messaging
+  $('instructions').textContent=messaging?t('Usa ↑ y ↓ para recuperar órdenes. La consola acepta español e inglés.','Use ↑ and ↓ to recall commands. The console accepts English and Spanish.'):originalInstructions
+  $('run').querySelector('kbd').hidden=messaging
+  if(messaging){
+    entries=[]
+    historyIndex=0
+    command.value=''
+    warning()
+    return
+  }
   $('choices').replaceChildren()
   if(kind==='latency')return group(t('Latencia','Latency'),[99,100,101].map(v=>[v+' ms',n===v,v]))
   if(kind==='replicas')group(t('Operador','Operator'),['race','race_ok'].map(m=>[m,op===m,n,m]))
@@ -120,6 +134,14 @@ function controls(){
   $('seek').disabled=!model
   setButton($('toggle'),playing?t('Pausar','Pause'):end?t('Repetir','Replay'):t('Reproducir','Play'),playing?'pause':end?'reset':'play')
   $('run').disabled=!ready
+  if(kind==='messenger'){
+    $('run').querySelector('span').textContent=t('Reiniciar','Reset')
+    $('run').querySelector('use').setAttribute('href','#reset')
+    $('example').hidden=!!entries.length
+    for(const b of [$('send'),$('example'),...verbs])b.disabled=!!active
+    command.readOnly=!!active
+    return
+  }
   $('run').querySelector('span').textContent=active?t('Detener','Stop'):t('Ejecutar','Run')
   $('run').querySelector('use').setAttribute('href',active?'#pause':'#play')
 }
@@ -143,7 +165,8 @@ function change(name,value,method='race_ok'){
   paint()
   inputs()
   $('copyCode').disabled=false
-  output(t('Pulsa Ejecutar para ver la salida.','Select Run to see the output.'),true)
+  if(kind==='messenger')output(t('Aquí verás tus órdenes y la salida de Blood.','Your commands and Blood output will appear here.'),true)
+  else output(t('Pulsa Ejecutar para ver la salida.','Select Run to see the output.'),true)
   controls()
   render()
 }
@@ -187,6 +210,7 @@ function cancel(){
   pause()
 }
 async function run(){
+  if(kind==='messenger'){change('messenger',0);return}
   const stopping=!!active
   cancel()
   render()
@@ -220,7 +244,90 @@ async function run(){
     if(!signal.aborted){active=null;controls()}
   }
 }
+// The console only keeps accepted inputs. Blood parses every message and
+// replays the bounded event stream, including collisions and pickups.
+let historyIndex=0,entries=[],initialRoute
+const command=$('command')
+function describeCommand(frame){
+  const event=frame.text.split(' ')[0]
+  const term=event==='@pasos'?'return "@pasos':('"'+event+'"')
+  const state=t('Casilla ','Space ')+frame.steps+'/8  ·  '+t('Gemas ','Gems ')+frame.bridge.gems+'/3'
+  const info={
+    weather:t('El clima cambia y el viajero sigue en su casilla.','The weather changes without moving the traveler.'),
+    sky:t('Cambia la hora del día.','The time of day changes.'),
+    jump:t('El salto avanza dos casillas.','A jump moves two spaces.'),
+    walk:t('El viajero sigue tu orden.','The traveler follows your command.'),
+    gem:frame.light?t('¡Tres gemas! La casa está iluminada.','Three gems! The house is lit.'):t('Una gema más, un farol encendido.','One more gem, one more lantern.'),
+    empty:t('Aquí no hay gema. Busca en las casillas 1, 4 y 7.','No gem here. Look on spaces 1, 4 and 7.'),
+    edge:t('El camino termina en 8. Prueba menos pasos o reinicia.','The path ends at 8. Try fewer steps or reset.')
+  }
+  if(frame.hint==='collect'){
+    info[frame.action]=t('¡Hay una gema aquí! Escribe «recoger».','There’s a gem here! Type “collect”.')
+  }
+  return [term,state,info[frame.action]]
+}
+function warning(text=''){
+  $('error').hidden=!text
+  $('error').textContent=text
+  command.setAttribute('aria-invalid',String(!!text))
+}
+async function send(lines){
+  if(active||kind!=='messenger')return
+  warning()
+  if(entries.length+lines.length>31)return warning(t('Historial lleno. Reinicia el recorrido.','History full. Reset the journey.'))
+  pause()
+  const signal=(active=new AbortController()).signal
+  controls()
+  try{
+    const next=entries.slice()
+    for(const line of lines){
+      const event=(await runModule('messenger',signal,line)).trim()
+      if(event.startsWith('!')){
+        warning(event==='!distance'?t('Usa de 1 a 8 pasos. Prueba «caminar 5».','Use 1 to 8 steps. Try “walk 5”.'):
+          t('Orden desconocida. Prueba lluvia, nieve, despejar, noche, día, caminar, saltar o recoger.','Unknown command. Try rain, snow, clear, night, day, walk, jump or collect.'))
+        command.select()
+        return
+      }
+      next.push({line,event})
+    }
+    const result=JSON.parse(await runModule('trail',signal,'@mensaje\n'+next.map(v=>v.event).join('\n')))
+    signal.throwIfAborted()
+    result.frames.shift()
+    if(result.truncated||result.frames.length!==next.length)throw Error('timeline')
+    result.frames.forEach((frame,i)=>frame.text=next[i].event)
+    position=entries.length
+    entries=next
+    historyIndex=entries.length
+    model={frames:result.frames,length:entries.length}
+    output(entries.map(({line,event})=>'> '+line+'   →   '+event).join('\n'))
+    command.value=''
+    if(reduced.matches){position=model.length;render()}
+    else play()
+  }catch{
+    if(!signal.aborted)warning(t('No se pudo leer la orden. Vuelve a intentarlo.','Could not read the command. Try again.'))
+  }finally{
+    if(!signal.aborted){active=null;controls()}
+  }
+}
+$('terminal').onsubmit=e=>{
+  e.preventDefault()
+  if(!command.value.trim()){warning(t('Escribe una orden.','Enter a command.'));command.focus();return}
+  send([command.value.trim()])
+}
+command.oninput=()=>{warning();historyIndex=entries.length}
+command.onkeydown=e=>{
+  if(!['ArrowUp','ArrowDown'].includes(e.key))return
+  e.preventDefault()
+  historyIndex=Math.max(0,Math.min(entries.length,historyIndex+(e.key==='ArrowUp'?-1:1)))
+  command.value=entries[historyIndex]?.line||''
+  warning()
+}
+const verbs=[...document.querySelectorAll('.verbs button:not(#example)')]
+for(const button of verbs)button.onclick=()=>send([button.textContent])
+$('example').onclick=()=>send(verbs.map(b=>b.textContent))
+
 function describe(frame){
+  if(kind==='messenger')return describeCommand(frame)
   const a=frame.action
   if(kind==='bridge'){
     const label=t('Gemas ','Gems ')+frame.bridge.gems+'/3  ·  '+t('Faroles ','Lanterns ')+frame.bridge.lamps+'/3'
@@ -276,7 +383,7 @@ function render(){
       message=t('El programa ejecuta ambos operadores. Elige cuál seguir en la escena.','The program runs both operators. Choose which one to follow in the scene.')
     }
   }else{
-    const start=kind==='bridge'?initialBridge:empty
+    const start=kind==='messenger'?initialRoute:kind==='bridge'?initialBridge:empty
     const i=Math.ceil(position),to=model?.frames[i-1]||start,from=model?.frames[i-2]||start
     const v=Math.min(1,(position-i+1)*1.18),u=v*v*(3-2*v)
     background(sky[from.sky])
@@ -285,7 +392,11 @@ function render(){
     clock.textContent=i+' / '+(model?.length||0)
     mark($('out'),i-1)
     if(i)[term,state,message]=describe(to)
-    else if(kind==='bridge'){
+    else if(kind==='messenger'){
+      term='read_all_bytes'
+      state=t('Casilla 0/8  ·  Gemas 0/3','Space 0/8  ·  Gems 0/3')
+      message=t('Escribe «caminar 1» para llegar a la primera gema o pulsa una orden para enviarla.','Type “walk 1” to reach the first gem or click a command to send it.')
+    }else if(kind==='bridge'){
       term='player.ahead';state=t('Gemas 0/3  ·  Faroles 0/3','Gems 0/3  ·  Lanterns 0/3')
       message=t('ahead() mira la siguiente casilla. here() comprueba si hay una gema bajo tus pies.','ahead() checks the next space. here() looks for a gem under your feet.')
     }else{
@@ -350,7 +461,7 @@ $('speed').onclick=()=>{
 }
 $('run').onclick=run
 document.addEventListener('keydown',event=>{
-  if(event.key==='Enter'&&!event.repeat&&event.target===document.body&&ready)run()
+  if(event.key==='Enter'&&!event.repeat&&event.target===document.body&&ready&&kind!=='messenger')run()
 })
 let copied
 $('copyCode').onclick=async()=>{
@@ -387,6 +498,12 @@ async function init(){
   initialBridge=JSON.parse(preview).frames[0]
   for(const entry of catalog)programs.set(entry.id,entry.source)
   if(programs.size!==38||!initialBridge.bridge.active)throw Error('catalog')
+  const [code,route]=await Promise.all([
+    file('messenger.blood',signal).then(r=>r.text()),
+    runModule('trail',signal,'@mensaje')
+  ])
+  programs.set('messenger-0',code)
+  initialRoute=JSON.parse(route).frames[0]
   ready=true
   openScene()
 }

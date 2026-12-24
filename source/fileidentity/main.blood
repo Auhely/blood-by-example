@@ -1,0 +1,31 @@
+namespace fileidentity
+
+fn same(a: std.sys.Stat, b: std.sys.Stat) -> bool {
+    if a.file_id() is .Some(id) {
+        return b.file_id() == .Some(id)
+    }
+    false
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("draft", "map")?
+        let before = std.sys.Fs.stat("draft")?
+        std.sys.Fs.rename("draft", "final")?
+        std.sys.write_text("copy", "map")?
+        for name in ["final", "copy"] {
+            let match_id = same(before, std.sys.Fs.stat(name)?)
+            std.sys.Stdio.write_out("$name -> $match_id\n")?
+        }
+    }
+}
+
+test "equal lengths do not establish identity" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("a", "x")?
+        std.sys.write_text("b", "x")?
+        let a = std.sys.Fs.stat("a")?
+        assert same(a, a)
+        assert !same(a, std.sys.Fs.stat("b")?)
+    }
+}

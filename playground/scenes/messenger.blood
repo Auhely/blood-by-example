@@ -1,0 +1,31 @@
+namespace messenger
+
+fn command(line: str) -> str {
+    let s = line.trim().lower()
+    if s == "rain" || s == "lluvia" { return "@lluvia" }
+    if s == "snow" || s == "nieve" { return "@nieve" }
+    if s == "clear" || s == "despejar" { return "@despejar" }
+    if s == "night" || s == "noche" { return "@noche" }
+    if s == "day" || s == "día" || s == "dia" { return "@dia" }
+    if s == "jump" || s == "saltar" { return "@saltar" }
+    if s == "collect" || s == "recoger" { return "@recoger" }
+    for verb in ["walk", "caminar"] {
+        if s == verb { return "!distance" }
+        if s.starts_with("$verb ") {
+            let steps = s[verb.len()..s.len()].trim()
+            if steps.len() == 1 {
+                let n = std.num.parse_u64(steps) ?? 0
+                if n >= 1 && n <= 8 { return "@pasos $n" }
+            }
+            return "!distance"
+        }
+    }
+    "!unknown"
+}
+
+pub fn main() needs { std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed } {
+    let input = std.sys.Stdio.read_all_bytes(256)?
+    let event = command(input.to_str()?)
+    std.sys.Stdio.write_out("$event\n")?
+}

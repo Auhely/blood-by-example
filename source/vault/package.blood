@@ -1,0 +1,1 @@
+Package { name: "vault", entry: "vault.main", deps: [Dep { name: "safe", source: .Path { path: "lib" } }] }

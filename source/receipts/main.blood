@@ -1,0 +1,14 @@
+namespace receipts
+
+fn receipt(items: u64) -> str {
+    "items=$items"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${receipt(2)}\n")?
+}
+
+test "pin the receipt format at the assertion site" {
+    std.r#test.expect_at(receipt(2), "items=2", std.dbg_site())
+    std.r#test.expect_at(receipt(0), "items=0", std.dbg_site())
+}

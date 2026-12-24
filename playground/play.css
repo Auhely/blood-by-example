@@ -78,3 +78,20 @@ footer{padding:19px 0;}
 @media(max-width:460px){.lang svg,nav small{display:none}nav a[aria-current]{color:var(--coral)}.group b{width:100%}.group button{font-size:12px}.group{gap:5px}#time{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 @media(max-width:370px){.product{font-size:12px;margin-left:0}.lang{font-size:13px}nav a{font-size:12px}}
+#terminalPanel{padding:6px 0 12px}
+#terminal,.verbs{display:flex;align-items:center;gap:12px}
+#terminal{background:var(--code);border-radius:10px;padding:5px 6px 5px 16px}
+#terminal:focus-within{outline:1px solid var(--coral)}
+#terminal label{color:var(--coral);font:600 20px var(--mono)}
+#command{min-width:0;flex:1;background:transparent;color:var(--ink);border:none;outline:0;font:16px var(--mono)}
+#command::placeholder{color:var(--muted)}
+#send{background:var(--coral);color:var(--plum);font-weight:600;padding:9px 14px}
+#send:hover{background:var(--ink)}
+.verbs{flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.verbs button{padding:5px 0;color:var(--lavender);font:13px var(--mono)}
+.verbs #example{margin-left:auto;color:var(--coral);font:550 14px Geist,system-ui,sans-serif}
+.verbs button:hover{color:var(--coral);text-decoration:underline}
+#error{color:#ff9586;font-size:14px;margin-top:8px}
+@media(max-width:1000px){nav a{font-size:14px;gap:5px}}
+@media(max-width:900px){nav{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:5px}}
+@media(max-width:620px){nav{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 16px}nav a{font-size:13px}}

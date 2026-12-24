@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'">
 <title>Blood Playground · Auhely Labs</title>
-<meta name="description" content="Explore Blood through six interactive pixel art scenes. Change the inputs and run the code in your browser.">
+<meta name="description" content="Explore Blood through seven interactive pixel art scenes. Change the inputs and run the code in your browser.">
 <link rel="icon" href="auhely.svg">
 <link rel="stylesheet" href="identity.css">
 <link rel="stylesheet" href="play.css">
@@ -23,7 +23,7 @@
 </svg>
 <header><div class="wrap">
 <a class="brand" href="./en.html"><img src="auhely.svg" width="34" alt=""><span class="wordmark">Auhely</span> Labs</a>
-<span class="product">Blood Playground</span><span class="version">v0.1.0</span>
+<span class="product">Blood Playground</span><span class="version">v0.2.0</span>
 <a class="course" href="../en/">Blood by Example <svg viewBox="0 0 24 24"><path d="M6 18 18 6H7m11 0v11"/></svg></a>
 <a class="lang" href="./" hreflang="es" aria-label="Cambiar a español"><svg><use href="#globe"/></svg>ES</a>
 </div></header>
@@ -35,6 +35,7 @@
 <a href="#api"><small>04</small>Weather</a>
 <a href="#valley"><small>05</small>The valley</a>
 <a href="#bridge"><small>06</small>Gems</a>
+<a href="#messenger"><small>07</small>Messenger</a>
 </nav>
 <div class="intro"><div><h1 id="title">The traveler’s path</h1>
 <p id="prompt">Change the latency and see which path the traveler takes.</p></div>
@@ -54,11 +55,23 @@
 <button id="step" disabled aria-label="Step forward"><svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM19 5v14"/></svg></button>
 <input type="range" min="0" max="1000" value="0" disabled id="seek" aria-label="Position">
 <span id="time"></span><button id="speed" aria-label="Speed">1×</button></div>
+<div id="terminalPanel" hidden>
+<form id="terminal" autocomplete="off">
+<label for="command" aria-label="Command">&gt;</label>
+<input id="command" aria-label="Messenger command" maxlength="56" placeholder="Type a command…" autocapitalize="off" spellcheck="false">
+<button id="send">Send <kbd>↵</kbd></button>
+</form>
+<div class="verbs">
+<button>rain</button><button>walk 5</button><button>jump</button><button>collect</button>
+<button id="example">Try example</button>
+</div>
+<p id="error" role="alert" hidden></p>
+</div>
 <div id="choices"></div>
 <div class="explain"><div id="state"></div><p id="message" role="status"></p></div>
 </section>
 </div>
-<div class="bottom"><span>Choose inputs to run precompiled Blood programs in your browser.</span>
+<div class="bottom"><span id="instructions">Choose inputs to run precompiled Blood programs in your browser.</span>
 <a id="next" href="#retries"></a></div>
 </main>
 <footer class="wrap"><span>Built with Blood · Auhely Labs</span><a href="../en/">Blood by Example</a></footer>

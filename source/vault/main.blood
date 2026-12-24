@@ -1,0 +1,18 @@
+namespace vault
+
+fn enter(box: safe.Vault, key: u64) -> str {
+    if box.accepts(key) { "open" } else { "locked" }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let box = safe.lock(42)
+    for key in [41u64, 42] {
+        std.sys.Stdio.write_out("${enter(box, key)}\n")?
+    }
+}
+
+test "only the matching key opens this vault" {
+    let box = safe.lock(42)
+    assert enter(box, 41) == "locked"
+    assert enter(box, 42) == "open"
+}

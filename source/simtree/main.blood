@@ -1,0 +1,25 @@
+namespace simtree
+
+fn names() -> Map<str, u64> {
+    let table = Map.new<str, u64>()
+    table.insert("north", 7)
+    table.insert("south", 7)
+    table.insert("west", 9)
+    table
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let table = names()
+    for id in [7u64, 8, 9] {
+        let count = std.sim.mem_tree_nlink(table, id)
+        std.sys.Stdio.write_out("inode $id -> $count\n")?
+    }
+}
+
+test "rebinding a name moves exactly one link" {
+    let table = names()
+    table.insert("south", 9)
+    assert std.sim.mem_tree_nlink(table, 7) == 1
+    assert std.sim.mem_tree_nlink(table, 8) == 0
+    assert std.sim.mem_tree_nlink(table, 9) == 2
+}

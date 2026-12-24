@@ -1,0 +1,15 @@
+namespace tracevalue
+
+fn minutes(seconds: u64) -> u64 {
+    let whole = std.dbg(seconds / 60, std.dbg_site())
+    whole
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${minutes(125)} min\n")?
+}
+
+test "tracing preserves the computed value" {
+    assert minutes(59) == 0
+    assert minutes(60) == 1
+}

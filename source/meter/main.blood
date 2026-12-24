@@ -1,0 +1,17 @@
+namespace meter
+
+fn label(pack: battery.Pack) -> str {
+    "${pack.percent()}%"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for charge in [0u64, 3, 8] {
+        std.sys.Stdio.write_out("${label(battery.cells(charge))}\n")?
+    }
+}
+
+test "percentage stays within the display range" {
+    assert label(battery.cells(0)) == "0%"
+    assert label(battery.cells(3)) == "75%"
+    assert label(battery.cells(8)) == "100%"
+}

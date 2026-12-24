@@ -131,3 +131,8 @@ nav a{color:color-mix(in srgb,var(--ink),var(--bg) 18%)}
  li code,.caption>svg{display:none}.snippet pre,details pre{white-space:pre-wrap;overflow-wrap:anywhere}
 }
 @media(max-width:370px){.actions svg,.git{display:none}.actions{gap:10px;font-size:13px}.actions .button{font-size:13px;padding:0 10px}.copy span{position:absolute;clip-path:inset(50%)}}
+main:not(.reader) .track:nth-child(3){grid-column:1/-1}
+@media(min-width:701px){
+ main:not(.reader) .track:nth-child(3) ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(36px,5vw,84px)}
+}
+.files{flex-wrap:wrap;font-family:var(--mono)}

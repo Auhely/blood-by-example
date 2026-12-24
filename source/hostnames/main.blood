@@ -1,0 +1,20 @@
+namespace hostnames
+
+fn classify(host: str) -> str {
+    let ip: Option<std.sys.Ipv4Addr> = try std.sys.Ipv4Addr.parse(host)
+    if ip.is_some() { return "IPv4" }
+    if tls.looks_like_ipv4(host) { "ambiguous" } else { "other" }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for host in ["192.0.2.1", "192.1", "router.example"] {
+        std.sys.Stdio.write_out("$host -> ${classify(host)}\n")?
+    }
+}
+
+test "shape alone cannot validate an IPv4 address" {
+    assert classify("192.0.2.1") == "IPv4"
+    assert classify("192.1") == "ambiguous"
+    assert classify("999.0.2.1") == "ambiguous"
+    assert classify("router.example") == "other"
+}

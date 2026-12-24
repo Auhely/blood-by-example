@@ -1,0 +1,8 @@
+namespace safe
+
+@derive(Copy)
+pub struct Vault { priv key: u64 }
+
+pub fn lock(key: u64) -> Vault { Vault { key } }
+
+pub fn Vault.accepts(box: Vault, key: u64) -> bool { box.key == key }

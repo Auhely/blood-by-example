@@ -1,0 +1,1 @@
+Package { name: "hostnames", entry: "hostnames.main", deps: [Dep { name: "tls", source: .Blood, caps: [.Fs] }] }

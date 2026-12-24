@@ -1,0 +1,10 @@
+namespace battery
+
+@derive(Copy)
+pub struct Pack { priv full: u64 }
+
+pub fn cells(count: u64) -> Pack {
+    Pack { full: if count > 4 { 4 } else { count } }
+}
+
+pub fn Pack.percent(pack: Pack) -> u64 { pack.full * 25 }

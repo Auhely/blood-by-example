@@ -1,0 +1,30 @@
+namespace boundedread
+
+fn read_map(limit: u64) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let fd = std.sys.Fs.open("map", .Read)?
+    defer std.sys.Fs.close_quiet(move fd)
+    let bytes = std.sys.Fs.read_regular_bounded_fd(fd, limit)?
+    bytes.to_str()?
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("map", "east")?
+        for limit in [3u64, 4] {
+            let text = read_map(limit) catch {
+                std.sys.IoError { kind: .Invalid, .. } => "over limit",
+                _ => ?,
+            }
+            std.sys.Stdio.write_out("$limit -> $text\n")?
+        }
+    }
+}
+
+test "the limit counts bytes" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("map", "sí")?
+        assert read_map(3)? == "sí"
+        let short: Option<str> = try read_map(2)
+        assert short.is_none()
+    }
+}

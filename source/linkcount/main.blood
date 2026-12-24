@@ -1,0 +1,27 @@
+namespace linkcount
+
+fn alias() needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.link_os(std.path.OsPath.from_str("/map"), std.path.OsPath.from_str("/spare"))?
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("/map", "east")?
+        alias()?
+        let before = std.sys.Fs.stat("/map")?.nlink
+        std.sys.Fs.remove("/map")?
+        let after = std.sys.Fs.stat("/spare")?.nlink
+        std.sys.Stdio.write_out("links $before -> $after\n")?
+    }
+}
+
+test "a second name keeps the file alive" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("/map", "east")?
+        alias()?
+        assert std.sys.Fs.stat("/map")?.nlink == 2
+        std.sys.Fs.remove("/map")?
+        assert std.sys.Fs.stat("/spare")?.nlink == 1
+        assert std.sys.Fs.read_text("/spare")? == "east"
+    }
+}

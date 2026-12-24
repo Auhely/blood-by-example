@@ -1,0 +1,1 @@
+Package { name: "meter", entry: "meter.main", deps: [Dep { name: "battery", source: .Path { path: "lib" } }] }
