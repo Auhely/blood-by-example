@@ -6,7 +6,7 @@ function setTheme(dark) {
   theme.setAttribute('aria-pressed', String(dark))
 }
 theme.hidden = false
-try { setTheme(localStorage.getItem('bbe-theme') === 'dark') } catch {}
+try { setTheme(localStorage.getItem('bbe-theme') !== 'light') } catch {}
 theme.onclick = () => {
   setTheme(!root.classList.contains('dark'))
   try { localStorage.setItem('bbe-theme', root.classList.contains('dark') ? 'dark' : 'light') } catch {}

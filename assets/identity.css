@@ -1,0 +1,20 @@
+/* Auhely · Identidad Coral 1.0 */
+@font-face{font-family:Geist;src:url(geist.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--coral:#ff705b;--plum:#261c30;--ivory:#f6f3ee;--lavender:#dcd5eb;--gutter:clamp(16px,4vw,64px)}
+.wrap{width:calc(100% - 2 * var(--gutter));max-width:1240px;margin-inline:auto}
+header .brand{color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:600 22px/1 Geist,system-ui,sans-serif;letter-spacing:-.045em}
+header .brand img{width:32px;height:auto}
+.wordmark{display:block;width:84px;height:27px;margin:0 -2px -6px 0;color:transparent;background:var(--ink);mask:url(wordmark.svg) center/contain no-repeat}
+.button,#run{display:inline-flex;position:relative;isolation:isolate;overflow:hidden;align-items:center;justify-content:center;gap:12px;min-height:50px;padding:12px 24px;background:var(--coral);color:var(--plum);font:600 16px/1 Geist,system-ui,sans-serif;border-radius:10px}
+.button::before,#run::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--ink);clip-path:polygon(0 100%,0 100%,0 100%,0 100%)}
+.button:is(:hover,:focus-visible),#run:is(:hover,:focus-visible):enabled{color:var(--bg)}
+.button:is(:hover,:focus-visible)::before,#run:is(:hover,:focus-visible):enabled::before{clip-path:polygon(0 100%,0 -40%,140% -40%,100% 100%)}
+.secondary{position:relative;font-weight:600;padding-bottom:3px}
+.secondary::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--coral);transform-origin:right;transform:scaleX(.25)}
+.secondary:is(:hover,:focus-visible)::after{transform:scaleX(1)}
+@media(prefers-reduced-motion:no-preference){
+ .button::before,#run::before{transition:clip-path .5s cubic-bezier(.7,0,.2,1)}
+ .secondary::after{transition:transform .4s cubic-bezier(.7,0,.2,1)}
+}
+@media(max-width:760px){header .brand{font-size:18px;gap:5px}header .brand img{width:26px}.wordmark{width:68px;height:22px;margin-bottom:-5px}}
+@media(forced-colors:active){.wordmark{color:inherit;mask:none;background:none;width:auto;height:auto;margin:0}}
