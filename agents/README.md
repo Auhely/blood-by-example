@@ -4,7 +4,7 @@
 
 [English lessons](../README.md) · [Lecciones en español](../README.es.md) · [Contributing](../CONTRIBUTING.md)
 
-BFA is the task index for Blood by Example. Use this index to locate a tested pattern in Blood 0.0.22. Pick the smallest matching example, read its function and tests, then check the behavior in the target project. These are standalone teaching packages. Their internal functions are not a public API.
+BFA is the task index for Blood by Example. Use this index to locate a tested pattern in Blood 0.0.23. Pick the smallest matching example, read its function and tests, then check the behavior in the target project. These are standalone teaching packages. Their internal functions are not a public API.
 
 ## Agent skill
 
@@ -26,11 +26,11 @@ Try “Use $bfa to explain when to choose race_ok over race without running the 
 
 ### Linux · ARM64 and AMD64
 
-Download `SHA256SUMS.txt` and the matching archive from [v0.4.0](https://github.com/Auhely/blood-by-example/releases/tag/v0.4.0) into an empty directory. Use `arm64` for `aarch64` or `amd64` for `x86_64` with x86-64-v3. The installer includes all 40 lessons. You need internet access, a writable home directory and the [Linux prerequisites](../docs/linux.md). Ubuntu 24.04 with Clang 19 is recommended.
+Download `SHA256SUMS.txt` and the matching archive from [v0.4.1](https://github.com/Auhely/blood-by-example/releases/tag/v0.4.1) into an empty directory. Use `arm64` for `aarch64` or `amd64` for `x86_64` with x86-64-v3. The installer includes all 40 lessons. You need internet access, a writable home directory and the [Linux prerequisites](../docs/linux.md). Ubuntu 24.04 with Clang 19 is recommended.
 
 ```sh
 arch=arm64  # or amd64
-file="bfa-install-v0.4.0-linux-$arch.tar.gz"
+file="bfa-install-v0.4.1-linux-$arch.tar.gz"
 grep -F "  $file" SHA256SUMS.txt | sha256sum -c - &&
   tar -xzf "$file" && ./bfa-install
 export PATH="$HOME/.local/bin:$PATH"
@@ -39,20 +39,20 @@ bfa doctor
 bfa lesson deadline
 ```
 
-The installer looks for Blood 0.0.22 on your `PATH`, in BFA and in the standard Blood installation. If missing, it asks before downloading the [official release](https://github.com/anomalyco/blood/releases/tag/v0.0.22). Press `y` to accept. It checks the SHA-256 pinned in the [source](https://github.com/Auhely/blood-by-example/blob/v0.4.0/installer/bootstrap.blood) before extracting to `~/.local/share/bfa/toolchains/v0.0.22`. This copy is private to BFA. Other versions and shell settings stay intact.
+The installer looks for Blood 0.0.23 on your `PATH`, in BFA and in the standard Blood installation. If missing, it asks before downloading the [official release](https://github.com/anomalyco/blood/releases/tag/v0.0.23). Press `y` to accept. It checks the SHA-256 pinned in the [source](https://github.com/Auhely/blood-by-example/blob/v0.4.1/installer/bootstrap.blood) before extracting to `~/.local/share/bfa/toolchains/v0.0.23`. This copy is private to BFA. Other versions and shell settings stay intact.
 
 For automation, use `./bfa-install --yes`. To remove the command and keep the data and compiler, use `./bfa-install --uninstall`. Run the installer again to update BFA. The installer is written in Blood and uses the system utilities `curl` and `tar`.
 
 ### From source · Apple Silicon and Linux
 
-On macOS 15 or newer, use Xcode Command Line Tools and [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22). BFA v0.4.0 ships for Mac as source. Download `blood-by-example-0.4.0.tar.gz` and `SHA256SUMS.txt` from the same release. In a fresh directory, verify the archive before extracting it.
+On macOS 15 or newer, use Xcode Command Line Tools and [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23). BFA v0.4.1 ships for Mac as source. Download `blood-by-example-0.4.1.tar.gz` and `SHA256SUMS.txt` from the same release. In a fresh directory, verify the archive before extracting it.
 
 ```sh
-grep -F '  blood-by-example-0.4.0.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
-  tar -xzf blood-by-example-0.4.0.tar.gz && cd blood-by-example-0.4.0
+grep -F '  blood-by-example-0.4.1.tar.gz' SHA256SUMS.txt | shasum -a 256 -c - &&
+  tar -xzf blood-by-example-0.4.1.tar.gz && cd blood-by-example-0.4.1
 ```
 
-With Blood 0.0.22 on your `PATH`, run the [Blood installer](../install.blood).
+With Blood 0.0.23 on your `PATH`, run the [Blood installer](../install.blood).
 
 ```sh
 blood run install.blood
@@ -74,7 +74,7 @@ To remove the command, run `blood run install.blood -- --uninstall` from the rep
 
 ## Find and read lessons
 
-If you use v0.2.0, install v0.4.0 using the steps above. From v0.3.0, run `bfa update` to upgrade both BFA and its private compiler.
+If you use v0.2.0, install v0.4.1 using the steps above. From v0.3.0, run `bfa update` to upgrade both BFA and its private compiler.
 
 ```sh
 bfa find "first server that responds correctly"
@@ -122,13 +122,13 @@ Run [doctor](doctor.blood) before checking lessons or after switching machines. 
 
 `6/6 offline` means Blood validated all six lessons with locked dependencies against your local cache. For each one, BFA runs `blood pkg fetch --frozen --offline` on temporary copies of the manifest and lockfile. It never installs tools, downloads packages or runs lessons. For an empty cache, rerun the installer online. In a checkout, review the lockfile and run `blood pkg fetch` in each affected directory, then retry.
 
-On Linux, `doctor` in 0.4.0 warns if `asm/errno.h` resolves under `/usr/lib/linux/uapi/` and the detected Blood version is older than 0.0.22 or unknown. Check native linking with `bfa lesson desktop`. Run `bfa all` to test all 40 lessons.
+On Linux, `doctor` in 0.4.1 warns if `asm/errno.h` resolves under `/usr/lib/linux/uapi/` and the detected Blood version is older than 0.0.22 or unknown. Check native linking with `bfa lesson desktop`. Run `bfa all` to test all 40 lessons.
 
 The diagnostic JSON is identical in both languages. Read `checks[].id`, `status` (`pass`, `warn`, `fail` or `skip`), `detail` and `hint`. The `dependencies` field contains `total`, `verified` and the names in `failed`, or is `null` when the cache could not be checked. Warnings allow exit 0. Failed checks return `ok: false` and exit 1. Invalid arguments return the usual usage error.
 
 ## Test changes in a development checkout
 
-From the repository root, with Blood 0.0.22 on your `PATH`, build the CLI and look up a lesson.
+From the repository root, with Blood 0.0.23 on your `PATH`, build the CLI and look up a lesson.
 
 ```sh
 (cd agents && blood build -o ../bfa)
@@ -191,7 +191,7 @@ The exit code is 0 on success and 1 when the verifier detects an error. On failu
 
 With `native_link_failed`, Blood could not link the native test and never ran it. On Linux, BFA tries a diagnostic build in a temporary directory without running the lesson. When Blood identifies a rejected system header, the message includes its path and target. Inspect `tests.refused` and `tests.executed`. The result keeps `verified: false` and `output: null`.
 
-### Search the Blood guide in 0.4.0
+### Search the Blood guide in 0.4.1
 
 ```sh
 bfa explain race_ok --json
@@ -208,14 +208,14 @@ For an identifier, use `bfa explain --exact race --json`. A line containing only
 
 For `race_ok`, read the line from `concurrency` and the four tests in `replicas`. Run them with `bfa lesson replicas --json`.
 
-### Smaller responses in 0.4.0
+### Smaller responses in 0.4.1
 
 - `bfa show --code search --json` returns full source including tests, lesson number, package, Blood version and `verified: null`. Drop `--code` for both guides and separate test names.
 - `bfa explain --brief --exact race --json` returns up to the first three matching lines and three package names in `packages`, in their original order. `omitted_matches` counts omitted lines regardless of occurrences per line. `omitted_lessons` counts omitted packages. Drop `--exact` for phrases or `--brief` for all matches and lesson code.
 
 Both flags require JSON. Check help for availability on other versions. Neither runs the lessons.
 
-### Agent summary in 0.4.0
+### Agent summary in 0.4.1
 
 `bfa all --summary --json` runs the same checks as `bfa all --json`. It returns one object without the `results` array or individual outputs. The full report keeps its existing format.
 

@@ -1,20 +1,20 @@
 namespace install
 
-// Published SHA256SUMS.txt for anomalyco/blood v0.0.22. Changing the
+// Published SHA256SUMS.txt for anomalyco/blood v0.0.23. Changing the
 // catalog's compiler requires reviewing the release and its hashes together.
-const VERSION: str = "0.0.22"
+const VERSION: str = "0.0.23"
 
 struct Asset { host: str, sha256: str }
 
 fn release(os: std.os.Os, arch: Option<std.os.CpuArch>) -> Asset fails { Problem } {
     if os == .MacOs && arch is .Some(.Aarch64) {
-        return Asset { host: "macos-arm64", sha256: "c25990eff1787df0a1be04a66173f5f46c32d0c9c90766ec3b28a70d6f17d5c4" }
+        return Asset { host: "macos-arm64", sha256: "f211878a859e2c230a952092a10b07979783afc18d68ab321f4ea927c3e34355" }
     }
     if os == .Linux && arch is .Some(.Aarch64) {
-        return Asset { host: "linux-arm64", sha256: "2a40114ff137097ea3910351f8859762712af567d5d4387ccf92ed15071da468" }
+        return Asset { host: "linux-arm64", sha256: "d91624e00ac7560d213b17b6e0e44bd147710971a15a4fbd6985bf6efb506d7e" }
     }
     if os == .Linux && arch is .Some(.X86_64) {
-        return Asset { host: "linux-x86_64", sha256: "f2189452575967f00d754e8a9c67dc6a915f9d8e8110b65514dcf52547e20b7b" }
+        return Asset { host: "linux-x86_64", sha256: "22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a" }
     }
     fail Problem { message: "No Blood $VERSION download for this platform" }
 }
@@ -38,7 +38,7 @@ fn check_archive(bytes: [u8], expected: str) fails { Problem } {
 }
 
 fn fetch(asset: Asset, tmp: str, dest: str)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, Problem } {
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, Problem } {
     let file = "blood-$VERSION-${asset.host}.tar.gz"
     let url = "https://github.com/anomalyco/blood/releases/download/v$VERSION/$file"
     let archive = "$tmp/$file"
@@ -72,7 +72,7 @@ fn confirm() needs { std.sys.Stdio } fails { std.sys.IoError, Problem } {
     require(agreed(buf.to_str() ?? ""), "Cancelled. No download started.")?
 }
 
-fn unpack(tmp: str) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, Problem } {
+fn unpack(tmp: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError, Problem } {
     let data: Option<Vec<u8>> = try std.enc.base64_decode_vec(payload(), .Standard)
     let .Some(bytes) = data else { fail Problem { message: "Invalid embedded BFA archive" } }
     let root = "$tmp/source"
@@ -82,11 +82,20 @@ fn unpack(tmp: str) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys
     root
 }
 
+test "only the legacy updater cache for this HOME can be reused" {
+    let home = "/Users/example/.local/share/bfa/.stage-42/home"
+    let cache = "/Users/example/.cache/blood"
+    assert staged_cache(home, cache) == .Some(cache.clone())
+    assert staged_cache(home, "/tmp/.cache/blood").is_none()
+    assert staged_cache("/Users/example/home", cache).is_none()
+    assert staged_cache("/Users/example/.local/share/bfa/.stage-../home", cache).is_none()
+}
+
 test "exact compiler version including optional build metadata" {
-    assert matches_version("blood 0.0.22\n")
-    assert matches_version("blood 0.0.22 (#build)")
-    assert !matches_version("blood 0.0.220")
-    assert !matches_version("blood 0.0.22-dev")
+    assert matches_version("blood 0.0.23\n")
+    assert matches_version("blood 0.0.23 (#build)")
+    assert !matches_version("blood 0.0.230")
+    assert !matches_version("blood 0.0.23-dev")
 }
 
 test "only allow published artifacts" {

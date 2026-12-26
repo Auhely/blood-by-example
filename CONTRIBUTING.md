@@ -26,9 +26,9 @@ Añade cada lección al [catálogo](agents/index.json) con un identificador úni
 
 ### Advanced packages · Paquetes avanzados
 
-Keep advanced examples in standalone directories under `advanced/`. Document prerequisites in both guides, check in the dependency lockfile when present, and use a noninteractive default entry point. Keep live services optional. From the root, run `blood run agents/check.blood -- advanced` with Blood 0.0.22.
+Keep advanced examples in standalone directories under `advanced/`. Document prerequisites in both guides, check in the dependency lockfile when present, and use a noninteractive default entry point. Keep live services optional. From the root, run `blood run agents/check.blood -- advanced` with Blood 0.0.23.
 
-Los ejemplos avanzados viven en carpetas independientes dentro de `advanced/`. Documenta los requisitos en ambos idiomas, incluye el archivo de bloqueo de dependencias cuando exista y ofrece una entrada predeterminada sin interacción. Los servicios externos son opcionales. Desde la raíz, ejecuta `blood run agents/check.blood -- advanced` con Blood 0.0.22.
+Los ejemplos avanzados viven en carpetas independientes dentro de `advanced/`. Documenta los requisitos en ambos idiomas, incluye el archivo de bloqueo de dependencias cuando exista y ofrece una entrada predeterminada sin interacción. Los servicios externos son opcionales. Desde la raíz, ejecuta `blood run agents/check.blood -- advanced` con Blood 0.0.23.
 
 ### Verifier · Verificador
 
@@ -48,9 +48,9 @@ Usa Blood para las herramientas del proyecto. Reserva los demás lenguajes para 
 
 [Linux · Docker](docs/linux.md) · [macOS · Signing and notarization / Firma y notarización](docs/macos-distribution.md)
 
-Build the native installer from the repository root with Blood 0.0.22 on the target system. The build stages the [installer sources](installer/bootstrap.blood) and the lesson payload in a temporary package, runs check, lint and tests, then writes a single executable. Verify any compiler version change against the [official checksums](https://github.com/anomalyco/blood/releases/download/v0.0.22/SHA256SUMS.txt) before updating the pinned values.
+Build the native installer from the repository root with Blood 0.0.23 on the target system. The build stages the [installer sources](installer/bootstrap.blood) and the lesson payload in a temporary package, runs check, lint and tests, then writes a single executable. Verify any compiler version change against the [official checksums](https://github.com/anomalyco/blood/releases/download/v0.0.23/SHA256SUMS.txt) before updating the pinned values.
 
-Compila el instalador nativo desde la raíz con Blood 0.0.22 en el sistema de destino. La compilación reúne el [código del instalador](installer/bootstrap.blood) y las lecciones en un paquete temporal, ejecuta check, lint y las pruebas, y genera un único ejecutable. Si cambia la versión del compilador, revisa las [sumas oficiales](https://github.com/anomalyco/blood/releases/download/v0.0.22/SHA256SUMS.txt) antes de actualizar los valores fijados.
+Compila el instalador nativo desde la raíz con Blood 0.0.23 en el sistema de destino. La compilación reúne el [código del instalador](installer/bootstrap.blood) y las lecciones en un paquete temporal, ejecuta check, lint y las pruebas, y genera un único ejecutable. Si cambia la versión del compilador, revisa las [sumas oficiales](https://github.com/anomalyco/blood/releases/download/v0.0.23/SHA256SUMS.txt) antes de actualizar los valores fijados.
 
 ```sh
 blood run install.blood -- --build-native
@@ -106,7 +106,7 @@ Compila el instalador nativo con las fuentes, el catálogo y los bloqueos congel
 
 ```sh
 blood run install.blood -- --build-native
-./bfa-install --manifest 0.4.0 > bfa-blood.json
+./bfa-install --manifest 0.4.1 > bfa-blood.json
 ```
 
 Attach `bfa-blood.json` to that BFA release alongside the source archive. GitHub must expose a SHA-256 digest for each. To offer a later compiler for the same BFA, retest that exact CLI and unchanged lessons against the new compiler, catalog version and frozen lockfiles, then replace only the manifest asset on the same tag. Keep the original source archive. If release assets cannot be replaced, use a new BFA release. An absent or invalid manifest blocks activation.

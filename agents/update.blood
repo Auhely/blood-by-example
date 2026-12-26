@@ -315,9 +315,12 @@ fn Library.stage(lib: Library, stage: str, source: SourceArchive, compiler: str)
         if key != "HOME" && key != "PATH" && key != "BLOOD_TOOLCHAIN" { env.push("$key=$value") }
     }
     let temp = "$stage/home"
-    std.sys.Fs.make_dir_all("$temp/.cache")?
-    std.sys.Fs.make_dir_all("$home/.cache/blood")?
-    std.sys.Fs.symlink("$home/.cache/blood", "$temp/.cache/blood")?
+    // Blood 0.0.23 rejects symlinked cache roots. Keep the caller's explicit
+    // cache when present and point a staged HOME at the real cache otherwise.
+    std.sys.Fs.make_dir_all(temp)?
+    if std.sys.Env.var("BLOOD_CACHE_DIR").is_none() {
+        env.push("BLOOD_CACHE_DIR=$home/.cache/blood")
+    }
     env.push("HOME=$temp")
     std.sys.Fs.symlink(compiler, "$temp/blood")?
     env.push("PATH=$temp:${std.sys.Env.var("PATH") ?? ""}")

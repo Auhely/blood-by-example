@@ -1,5 +1,7 @@
 # BFA · Linux con Docker
 
+Con BFA 0.4.1-dev y Blood 0.0.23 pasaron las 40 lecciones y las 65 pruebas en Ubuntu 24.04 y Debian 13, ARM64 y AMD64. AMD64 se ejecutó con QEMU 10.0.13. Esta prueba corresponde a la versión de desarrollo.
+
 [English summary](#english-summary) · [Guía del CLI](../agents/README.es.md)
 
 El instalador de BFA incluye el código de BFA, el catálogo y las lecciones. Hay que compilar un ejecutable para cada arquitectura. Usa un contenedor limpio para la instalación y conserva la salida de `bfa all --json`. Una instalación correcta solo comprueba la compilación de BFA y las dependencias bloqueadas. La verificación de cada lección es un paso posterior.

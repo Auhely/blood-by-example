@@ -1,5 +1,10 @@
 # Blood for Agents · Changelog
 
+## v0.4.1
+
+- Use Blood 0.0.23 and refresh the six dependency locks. Keep the package cache available across staged updates from 0.4.0 and offline rollback.
+- Actualiza Blood a 0.0.23 y los seis archivos de bloqueo. Conserva la caché de paquetes al actualizar desde 0.4.0 y volver a la versión anterior sin red.
+
 ## v0.4.0
 
 - Use Blood 0.0.22 with six updated locks. On Debian 13, doctor keeps the header warning for older or unknown compilers.
