@@ -1,0 +1,1 @@
+Package { name: "payload", entry: "payload.main" }

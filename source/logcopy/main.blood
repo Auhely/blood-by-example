@@ -1,0 +1,22 @@
+namespace logcopy
+
+struct Log { message: str }
+
+fn save(log: Log) -> str {
+    log.message.clone()
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let log = Log { message: "SOS" }
+    let copy = save(log)
+    log.message = "OK"
+    std.sys.Stdio.write_out("saved $copy\nlive ${log.message}\n")?
+}
+
+test "a later message leaves the snapshot intact" {
+    let log = Log { message: "The signal came from the western tower" }
+    let copy = save(log)
+    log.message.push(" at dusk")
+    assert copy == "The signal came from the western tower"
+    assert log.message.ends_with(" at dusk")
+}

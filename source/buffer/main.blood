@@ -1,0 +1,27 @@
+namespace buffer
+
+fn forward(mut packet: Vec<u8>) -> bool {
+    let bytes = packet.view_of_mut()
+    if bytes.len == 0 || bytes[0] == 0 { return false }
+    bytes[0] -= 1
+    true
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let packet: Vec<u8> = [3u8, 65, 66]
+    if forward(mut packet) {
+        std.sys.Stdio.write_out("hops left: ${packet[0]}\n")?
+    }
+}
+
+test "only the hop counter changes" {
+    let packet: Vec<u8> = [1u8, 65, 66]
+    assert forward(mut packet)
+    assert packet[0] == 0 && packet[1] == 65 && packet[2] == 66
+    assert !forward(mut packet)
+}
+
+test "an empty packet has no header" {
+    let packet: Vec<u8> = Vec.new()
+    assert !forward(mut packet)
+}

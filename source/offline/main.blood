@@ -1,0 +1,19 @@
+namespace offline
+
+fn cached() -> bool needs { std.sys.Process } fails { std.sys.IoError } {
+    let cmd = std.sys.command("blood")
+    cmd.args = ["pkg", "fetch", "--frozen"]
+    let result = std.sys.Process.run_status(cmd)?
+    result.status is .Code { code: 0 }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Process } fails { std.sys.IoError } {
+    let ready = cached()?
+    let numeric = tls.looks_like_ipv4("192.0.2.1")
+    std.sys.Stdio.write_out("frozen = $ready\nnumeric = $numeric\n")?
+}
+
+test "use a package from the lockfile" {
+    assert tls.looks_like_ipv4("192.0.2.1")
+    assert !tls.looks_like_ipv4("relay.example")
+}

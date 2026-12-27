@@ -1,0 +1,22 @@
+namespace orbit
+
+fn point(degrees: u64, radius: f32) -> (f32, f32) {
+    let angle = (degrees % 360).to_f32() * 0.017453293f32
+    (radius * std.f32.cos(angle), radius * std.f32.sin(angle))
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let (x, y) = point(45, 10.0f32)
+    std.sys.Stdio.write_out("pixel ${(x + 0.5f32).to_u64()}, ${(y + 0.5f32).to_u64()}\n")?
+}
+
+test "a quarter turn points up" {
+    let (x, y) = point(90, 10.0f32)
+    assert x > -0.001f32 && x < 0.001f32
+    assert y > 9.999f32 && y < 10.001f32
+}
+
+test "a whole turn returns to the start" {
+    let (x, y) = point(360, 5.0f32)
+    assert x == 5.0f32 && y == 0.0f32
+}

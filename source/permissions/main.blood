@@ -1,0 +1,20 @@
+namespace permissions
+
+fn advice(kind: std.sys.IoKind) -> str {
+    match kind {
+        .NotPermitted => "check permissions",
+        .NotFound => "check path",
+        _ => "inspect error",
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for kind in [std.sys.IoKind.NotPermitted, std.sys.IoKind.NotFound] {
+        std.sys.Stdio.write_out("${advice(kind)}\n")?
+    }
+}
+
+test "a denied operation needs a different remedy" {
+    assert advice(.NotPermitted) == "check permissions"
+    assert advice(.NotFound) == "check path"
+}

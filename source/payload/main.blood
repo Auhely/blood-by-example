@@ -1,0 +1,17 @@
+namespace payload
+
+fn size(move text: str) -> u64 {
+    let bytes = std.text.into_bytes(move text)
+    bytes.len()
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let count = size("señal")
+    std.sys.Stdio.write_out("$count bytes\n")?
+}
+
+test "UTF-8 uses more than one byte for some letters" {
+    assert size("senal") == 5
+    assert size("señal") == 6
+    assert size("") == 0
+}

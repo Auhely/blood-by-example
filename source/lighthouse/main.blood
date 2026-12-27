@@ -1,0 +1,39 @@
+namespace lighthouse
+
+@derive(Copy, std.Json)
+struct Reading {
+    target: u64, gap: u64, direct: bool,
+    dot: f32, limit: f32, lit: bool,
+}
+
+fn inspect(x: f64, y: f64, angle: u64, half: u64) -> Reading {
+    let degrees = std.f64.atan2(y, x) * 180.0 / 3.141592653589793
+    let target = (degrees + 360.5).to_u64() % 360
+    let gap = if angle > target { angle - target } else { target - angle }
+    let direct = gap <= half
+    let a = angle.to_f32() * 0.017453293f32
+    let b = target.to_f32() * 0.017453293f32
+    let dot = std.f32.cos(a) * std.f32.cos(b)
+            + std.f32.sin(a) * std.f32.sin(b)
+    let limit = std.f32.cos(half.to_f32() * 0.017453293f32)
+    let lit = (x != 0.0 || y != 0.0) && dot + 0.000001f32 >= limit
+    Reading { target, gap, direct, dot, limit, lit }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let r = inspect(115.0, 2.0, 359, 10)
+    std.sys.Stdio.write_out("direct = ${r.direct}\nlit = ${r.lit}\n")?
+}
+
+test "cross north of the east axis" {
+    let r = inspect(115.0, 2.0, 359, 10)
+    assert r.target == 1 && r.gap == 358
+    assert !r.direct && r.lit
+}
+
+test "include the edge but exclude the origin and the far side" {
+    assert inspect(1.0, 0.0, 350, 10).lit
+    assert !inspect(1.0, 0.0, 349, 10).lit
+    assert !inspect(-1.0, 0.0, 0, 10).lit
+    assert !inspect(0.0, 0.0, 0, 10).lit
+}

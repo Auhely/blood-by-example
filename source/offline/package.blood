@@ -1,0 +1,1 @@
+Package { name: "offline", entry: "offline.main", deps: [Dep { name: "tls", source: .Blood, caps: [.Fs] }] }

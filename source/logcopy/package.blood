@@ -1,0 +1,1 @@
+Package { name: "logcopy", entry: "logcopy.main" }

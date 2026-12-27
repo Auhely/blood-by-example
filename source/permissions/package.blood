@@ -1,0 +1,1 @@
+Package { name: "permissions", entry: "permissions.main" }

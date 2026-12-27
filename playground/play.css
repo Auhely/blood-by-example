@@ -95,3 +95,25 @@ footer{padding:19px 0;}
 @media(max-width:1000px){nav a{font-size:14px;gap:5px}}
 @media(max-width:900px){nav{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:5px}}
 @media(max-width:620px){nav{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 16px}nav a{font-size:13px}}
+.tower #screen{touch-action:none;cursor:crosshair}
+.tower #screen:active{cursor:grabbing}
+#traceName{font:600 13px var(--mono);color:var(--coral)}
+#optics label{display:grid;grid-template-columns:88px 1fr 50px;align-items:center;gap:10px;min-height:34px;font-size:14px}
+#optics input{min-width:0;accent-color:var(--coral);cursor:pointer}
+#optics output{text-align:right;font:14px var(--mono)}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px}
+.comparison button{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;align-items:center;padding:11px 13px;font-size:14px;font-weight:540;color:var(--muted);background:#261c30}
+.comparison button[aria-pressed=true]{color:var(--plum);background:var(--lavender)}
+.comparison b{font:600 12px var(--mono)}
+.tower #source{font-size:12px}
+.tower #out{height:82px}
+.tower #message{min-height:3em}
+.tower #source>span{padding-right:10px}
+.tower #source>span::before{margin:0 12px 0 3px}
+@media(max-width:1100px){nav a{font-size:14px;gap:4px}nav{gap:9px}}
+@media(max-width:620px){.tower .intro{display:flex;position:relative}.tower .intro h1{padding-right:120px}.tower #run{position:absolute;top:0;right:0}.tower .transport{padding:0;gap:0}.tower #time{font-size:11px}.comparison button{justify-content:center;flex-direction:column;font-size:13px;padding:7px 3px}.tower .intro p{margin-top:15px}.tower #speed{padding:2px;min-width:28px}.tower #traceName{font-size:11px}.tower #optics label{grid-template-columns:70px 1fr 40px}}
+@media(max-width:480px){
+ .tower #source>span{width:100%;white-space:pre-wrap;overflow-wrap:anywhere;position:relative;padding-left:33px}
+ .tower #source>span::before{position:absolute;left:0;top:0;margin:0}
+ .tower .transport button{min-height:40px}
+}

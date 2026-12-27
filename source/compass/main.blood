@@ -1,0 +1,23 @@
+namespace compass
+
+fn bearing(x: f64, y: f64) -> Option<u64> {
+    if x == 0.0 && y == 0.0 { return .None }
+    let degrees = std.f64.atan2(y, x) * 180.0 / 3.141592653589793
+    .Some((degrees + 360.5).to_u64() % 360)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let heading = bearing(3.0, -3.0) ?? 0
+    std.sys.Stdio.write_out("$heading°\n")?
+}
+
+test "measure counterclockwise from east" {
+    assert bearing(1.0, 0.0) == .Some(0)
+    assert bearing(0.0, 1.0) == .Some(90)
+    assert bearing(-1.0, 0.0) == .Some(180)
+    assert bearing(3.0, -3.0) == .Some(315)
+}
+
+test "no direction at the origin" {
+    assert bearing(0.0, 0.0).is_none()
+}

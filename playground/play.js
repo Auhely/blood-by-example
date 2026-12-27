@@ -11,7 +11,8 @@ const scenes={
   api:[1,'Un paseo bajo la lluvia','A walk in the rain','Elige el clima y los pasos. ¿Por qué el viajero avanza una casilla más?','Choose the weather and steps. Why does the traveler move one extra space?'],
   valley:[4,'Una noche en el valle','A night in the valley','Cambia el ciclo y observa cómo cada mensaje de la consola mueve al viajero.','Change the loop and see how each console message moves the traveler.'],
   bridge:[0,'El puente de las gemas','The gem bridge','Cruza dos huecos y recoge tres gemas. ¿Qué pasa si dejas una atrás?','Cross two gaps and collect three gems. What if you leave one behind?'],
-  messenger:[0,'El mensajero','The Messenger','Envía una orden a Blood. Recoge las gemas en las casillas 1, 4 y 7 para iluminar la casa.','Send Blood a command. Collect the gems on spaces 1, 4 and 7 to light the house.']
+  messenger:[0,'El mensajero','The Messenger','Envía una orden a Blood. Recoge las gemas en las casillas 1, 4 y 7 para iluminar la casa.','Send Blood a command. Collect the gems on spaces 1, 4 and 7 to light the house.'],
+  lighthouse:[0,'El faro','The Lighthouse','¿358° o 2°? Arrastra el barco y compara dos formas de medir el giro.','358° or 2°? Drag the ship and compare two ways to measure the turn.']
 }
 const names=Object.keys(scenes), sky={sunset:'latency',day:'day',night:'retries'}
 const language=document.querySelector('.lang'),langUrl=language.getAttribute('href')
@@ -134,6 +135,7 @@ function controls(){
   $('seek').disabled=!model
   setButton($('toggle'),playing?t('Pausar','Pause'):end?t('Repetir','Replay'):t('Reproducir','Play'),playing?'pause':end?'reset':'play')
   $('run').disabled=!ready
+  if(kind==='lighthouse')return lighthouse.buttons()
   if(kind==='messenger'){
     $('run').querySelector('span').textContent=t('Reiniciar','Reset')
     $('run').querySelector('use').setAttribute('href','#reset')
@@ -164,8 +166,10 @@ function change(name,value,method='race_ok'){
   source=programs.get(id())
   paint()
   inputs()
+  lighthouse.activate(kind==='lighthouse')
   $('copyCode').disabled=false
-  if(kind==='messenger')output(t('Aquí verás tus órdenes y la salida de Blood.','Your commands and Blood output will appear here.'),true)
+  if(kind==='lighthouse')output(t('Calculando…','Calculating…'),true)
+  else if(kind==='messenger')output(t('Aquí verás tus órdenes y la salida de Blood.','Your commands and Blood output will appear here.'),true)
   else output(t('Pulsa Ejecutar para ver la salida.','Select Run to see the output.'),true)
   controls()
   render()
@@ -210,6 +214,7 @@ function cancel(){
   pause()
 }
 async function run(){
+  if(kind==='lighthouse')return lighthouse.reset()
   if(kind==='messenger'){change('messenger',0);return}
   const stopping=!!active
   cancel()
@@ -357,6 +362,7 @@ function describe(frame){
   return [term,label,info[a]]
 }
 function render(){
+  if(kind==='lighthouse')return lighthouse.renderTrace()
   const time=position*1000
   const moving=playing&&!reduced.matches
   const clock=$('time')
@@ -451,7 +457,7 @@ $('step').onclick=()=>{
   render()
 }
 $('seek').oninput=()=>{
-  position=model.length*Number($('seek').value)/1000
+  position=model.length*Number($('seek').value)/Number($('seek').max)
   pause()
   render()
 }
@@ -461,6 +467,7 @@ $('speed').onclick=()=>{
 }
 $('run').onclick=run
 document.addEventListener('keydown',event=>{
+  if(kind==='lighthouse'&&event.key==='Enter'&&event.target===document.body){if(!event.repeat&&model)$('toggle').click();return}
   if(event.key==='Enter'&&!event.repeat&&event.target===document.body&&ready&&kind!=='messenger')run()
 })
 let copied
@@ -498,10 +505,19 @@ async function init(){
   initialBridge=JSON.parse(preview).frames[0]
   for(const entry of catalog)programs.set(entry.id,entry.source)
   if(programs.size!==38||!initialBridge.bridge.active)throw Error('catalog')
-  const [code,route]=await Promise.all([
+  const [code,route,lesson]=await Promise.all([
     file('messenger.blood',signal).then(r=>r.text()),
-    runModule('trail',signal,'@mensaje')
+    runModule('trail',signal,'@mensaje'),
+    file('lighthouse.blood',signal).then(r=>r.text()),
+    (async()=>{
+      const img=new Image()
+      img.src='scenes/coast.svg'
+      await img.decode()
+      pictures.coast=img
+    })()
   ])
+  programs.set('lighthouse-0',lesson)
+  lighthouse.bind()
   programs.set('messenger-0',code)
   initialRoute=JSON.parse(route).frames[0]
   ready=true
