@@ -117,3 +117,38 @@ footer{padding:19px 0;}
  .tower #source>span::before{position:absolute;left:0;top:0;margin:0}
  .tower .transport button{min-height:40px}
 }
+#field{position:relative}
+.towerSwitch{position:absolute;top:45.45%;transform:translate(-50%,-50%);height:41%;width:13%;padding:0;display:block}
+#towerA{left:16.667%;color:#ffbe65}
+#towerB{left:83.333%;color:#70f3ff}
+.towerSwitch span{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);background:#140a1b;padding:2px 8px;border-radius:5px;font:600 14px var(--mono)}
+.towerSwitch[aria-pressed=false] span{color:#ada2b6;text-decoration:line-through}
+.towerSwitch:hover span{background:#332039}
+#network{display:grid;gap:10px;margin:7px 0 10px}
+#network .links{display:grid;align-items:center;grid-template-columns:auto 1fr 65px;gap:10px 15px;font-weight:550;font-size:14px}
+#network input[type=range]{min-width:0;cursor:pointer;accent-color:var(--coral)}
+#network input:disabled{opacity:.35;cursor:default}
+#network label[for=delayA]{color:#ffbe65}
+#network label[for=delayB]{color:#70f3ff}
+#network #delayA{accent-color:#ffbe65}#network #delayB{accent-color:#70f3ff}
+#network output{font:13px var(--mono);text-align:right}
+#network .group button{min-width:35px}
+#lottery{display:flex;gap:10px;align-items:center;font-size:14px}
+#rate{flex:1}
+#seed{font:14px var(--mono);padding:7px 4px 7px 10px;background:var(--code);border:0;border-radius:6px;width:76px}
+#reroll{color:var(--coral)}
+.relaying #source{font-size:12px}
+.relaying #source>span::before{margin:0 12px 0 4px}
+.relaying #out{height:70px}
+.relaying .intro{margin:24px 0}
+@media(max-width:1200px){nav a{font-size:14px;gap:5px}nav{gap:8px}}
+@media(min-width:901px) and (max-width:1030px){nav a{font-size:13px}nav small{font-size:10px}}
+@media(max-width:900px){nav{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){
+ .relaying .intro{display:flex;position:relative;margin:16px 0}.relaying .intro h1{padding-right:120px}.relaying #run{position:absolute;top:0;right:0}
+ .relaying .intro p{margin-top:16px}.relaying .transport{padding:0;gap:0}.relaying #speed{padding:2px;min-width:28px}
+ #network .group b{width:auto}#network .group button{min-width:27px}
+ #network .links{gap:8px}.towerSwitch span{font-size:11px;padding:1px 5px}
+ .relaying #source>span{width:100%;white-space:pre-wrap;overflow-wrap:anywhere;position:relative;padding-left:33px}
+ .relaying #source>span::before{position:absolute;left:0;top:0;margin:0}
+}

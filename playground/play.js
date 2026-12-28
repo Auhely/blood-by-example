@@ -12,7 +12,8 @@ const scenes={
   valley:[4,'Una noche en el valle','A night in the valley','Cambia el ciclo y observa cómo cada mensaje de la consola mueve al viajero.','Change the loop and see how each console message moves the traveler.'],
   bridge:[0,'El puente de las gemas','The gem bridge','Cruza dos huecos y recoge tres gemas. ¿Qué pasa si dejas una atrás?','Cross two gaps and collect three gems. What if you leave one behind?'],
   messenger:[0,'El mensajero','The Messenger','Envía una orden a Blood. Recoge las gemas en las casillas 1, 4 y 7 para iluminar la casa.','Send Blood a command. Collect the gems on spaces 1, 4 and 7 to light the house.'],
-  lighthouse:[0,'El faro','The Lighthouse','¿358° o 2°? Arrastra el barco y compara dos formas de medir el giro.','358° or 2°? Drag the ship and compare two ways to measure the turn.']
+  lighthouse:[0,'El faro','The Lighthouse','¿358° o 2°? Arrastra el barco y compara dos formas de medir el giro.','358° or 2°? Drag the ship and compare two ways to measure the turn.'],
+  relay:[0,'El relevo','The Relay','Cada intento tiene 100 ms para llegar al castillo. Toca una torre para desconectarla.','Each attempt has 100 ms to reach the castle. Tap a tower to disconnect it.']
 }
 const names=Object.keys(scenes), sky={sunset:'latency',day:'day',night:'retries'}
 const language=document.querySelector('.lang'),langUrl=language.getAttribute('href')
@@ -135,6 +136,7 @@ function controls(){
   $('seek').disabled=!model
   setButton($('toggle'),playing?t('Pausar','Pause'):end?t('Repetir','Replay'):t('Reproducir','Play'),playing?'pause':end?'reset':'play')
   $('run').disabled=!ready
+  if(kind==='relay')return relay.buttons()
   if(kind==='lighthouse')return lighthouse.buttons()
   if(kind==='messenger'){
     $('run').querySelector('span').textContent=t('Reiniciar','Reset')
@@ -167,8 +169,9 @@ function change(name,value,method='race_ok'){
   paint()
   inputs()
   lighthouse.activate(kind==='lighthouse')
-  $('copyCode').disabled=false
-  if(kind==='lighthouse')output(t('Calculando…','Calculating…'),true)
+  relay.activate(kind==='relay')
+  $('copyCode').disabled=kind==='relay'
+  if(kind==='lighthouse'||kind==='relay')output(t('Calculando…','Calculating…'),true)
   else if(kind==='messenger')output(t('Aquí verás tus órdenes y la salida de Blood.','Your commands and Blood output will appear here.'),true)
   else output(t('Pulsa Ejecutar para ver la salida.','Select Run to see the output.'),true)
   controls()
@@ -214,6 +217,7 @@ function cancel(){
   pause()
 }
 async function run(){
+  if(kind==='relay')return relay.reset()
   if(kind==='lighthouse')return lighthouse.reset()
   if(kind==='messenger'){change('messenger',0);return}
   const stopping=!!active
@@ -362,6 +366,7 @@ function describe(frame){
   return [term,label,info[a]]
 }
 function render(){
+  if(kind==='relay')return relay.renderTrace()
   if(kind==='lighthouse')return lighthouse.renderTrace()
   const time=position*1000
   const moving=playing&&!reduced.matches
@@ -467,7 +472,7 @@ $('speed').onclick=()=>{
 }
 $('run').onclick=run
 document.addEventListener('keydown',event=>{
-  if(kind==='lighthouse'&&event.key==='Enter'&&event.target===document.body){if(!event.repeat&&model)$('toggle').click();return}
+  if((kind==='lighthouse'||kind==='relay')&&event.key==='Enter'&&event.target===document.body){if(!event.repeat&&model)$('toggle').click();return}
   if(event.key==='Enter'&&!event.repeat&&event.target===document.body&&ready&&kind!=='messenger')run()
 })
 let copied
@@ -516,6 +521,7 @@ async function init(){
       pictures.coast=img
     })()
   ])
+  programs.set('relay-0','')
   programs.set('lighthouse-0',lesson)
   lighthouse.bind()
   programs.set('messenger-0',code)

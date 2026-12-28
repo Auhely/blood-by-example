@@ -1,0 +1,78 @@
+namespace relay
+
+@derive(Copy)
+enum Miss { Offline, Timeout }
+
+fn route(id: str, ms: u64, lost: bool) -> str
+    needs { std.tasks.Tasks } fails { Miss, std.tasks.Cancelled } {
+    if ms == 0 { fail .Offline }
+    if lost || ms >= 100 {
+        std.tasks.sleep(std.time.millis(100))?
+        fail .Timeout
+    }
+    std.tasks.sleep(std.time.millis(ms.to_i64()))?
+    id.clone()
+}
+
+// Wasm runs tasks in turn. Queue the shorter link first.
+priv fn attempt(a: u64, b: u64, drop_a: bool, drop_b: bool) -> str
+    needs { std.tasks.Tasks } fails { Miss, std.tasks.Cancelled } {
+    if a <= b {
+        return race_ok {
+            route("A", a, drop_a)?,
+            route("B", b, drop_b)?,
+        }
+    }
+    race_ok {
+        route("B", b, drop_b)?,
+        route("A", a, drop_a)?,
+    }
+}
+
+fn drops(mode: str, rate: u64, seed: u64, turn: u64, id: str) -> bool {
+    if mode != "%" { return turn == 1 && mode.contains(id) }
+    // A reproducible draw for each link and attempt.
+    let index = 2 * (turn - 1) + (if id == "A" { 1u64 } else { 2u64 })
+    let state = seed + 1
+    for _i in 0..index { state = (state * 48271) % 2147483647 }
+    state % 100 < rate
+}
+
+@derive(std.Json)
+struct Hop {
+    turn: u64, start: u64, end: u64,
+    drop_a: bool, drop_b: bool, winner: str,
+}
+
+fn send(a: u64, b: u64, mode: str, rate: u64, seed: u64) -> Vec<Hop>
+    needs { std.tasks.Tasks } fails { std.tasks.Cancelled } {
+    let path: Vec<Hop> = Vec.new()
+    let start = 0u64
+    for turn in 1u64..3 {
+        let drop_a = a > 0 && drops(mode, rate, seed, turn, "A")
+        let drop_b = b > 0 && drops(mode, rate, seed, turn, "B")
+        let winner = attempt(a, b, drop_a, drop_b) catch {
+            Miss.Offline => "-", Miss.Timeout => "-", _ => ?
+        }
+        let delay = if winner == "A" { a } else if winner == "B" { b }
+            else if a == 0 && b == 0 { 0u64 } else { 100u64 }
+        let end = start + delay
+        path.push(Hop { turn, start, end, drop_a, drop_b, winner: winner.clone() })
+        if winner != "-" || delay == 0 || turn == 2 { break }
+        std.tasks.sleep(std.time.millis(20))?
+        start = end + 20
+    }
+    path
+}
+
+fn summary(path: Vec<Hop>) -> str {
+    let last = path[path.len()-1]
+    "route = ${last.winner}   time = ${last.end} ms   attempts = ${path.len()}\n"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.tasks.Cancelled } {
+    provide { std.tasks.Tasks.Deterministic, std.tasks.SimClock } {
+        let path = send(30, 120, "A", 40, 42)?
+        std.sys.Stdio.write_out(summary(path))?
+    }
+}
